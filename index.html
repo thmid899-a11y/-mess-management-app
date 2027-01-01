@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e9f6e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="মেস ম্যানেজমেন্ট" />
 <link rel="icon" href="data:," />
 <title>মেস ম্যানেজমেন্ট</title>
 <script>try{var __t=localStorage.getItem("mess-theme");document.documentElement.setAttribute("data-theme",__t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}</script>
@@ -1909,6 +1914,95 @@ html[data-theme="dark"] body.room-mode .page-art{opacity:.3}
 @media print{
   body.landing-mode,body.room-mode,body.gate-mode{background:#fff!important;color:#000}
 }
+
+/* ---------- password fields: English-only + show/hide eye ---------- */
+.pw-wrap{position:relative;display:block}
+.pw-wrap>input{width:100%;padding-right:52px!important}
+/* চোখের icon একদম স্থির: global button hover-lift (transform +
+   position:relative !important) এটাকে ছুঁতে পারবে না — ওই lift-ই
+   icon-কে in-flow করে login button/icon-গুলোকে লাফাচ্ছিল আর
+   click-টা icon-এর গায়ে পড়ছিল না। */
+button.pw-eye{position:absolute!important;top:50%;right:5px;z-index:2;
+  transform:translateY(-50%)!important;transition:none!important;
+  box-shadow:none!important;filter:none!important;
+  width:42px;height:42px;min-width:42px;min-height:42px;max-width:42px;max-height:42px;
+  box-sizing:border-box;margin:0;flex:none;border:none;border-radius:10px;
+  background:transparent;color:var(--muted);cursor:pointer;padding:8px;
+  display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+/* specificity global lift-এর (button:not(:disabled):hover) চেয়ে বেশি
+   হতে হবে, নাহলে দুটোই !important বলে lift-টাই জিতে icon লাফায় */
+button.pw-eye:not(:disabled):hover,button.pw-eye:not(:disabled):active,
+button.pw-eye:focus{
+  position:absolute!important;transform:translateY(-50%)!important;
+  box-shadow:none!important;filter:none!important}
+.pw-eye .pw-ico{display:flex;align-items:center;justify-content:center;
+  width:24px;height:24px;flex:none;pointer-events:none}
+.pw-eye .pw-ico[hidden]{display:none!important}
+.pw-eye svg{width:24px;height:24px;flex:none;pointer-events:none;display:block}
+/* password ঘরওয়ালা card hover-এ উঠবে না — চোখে click করতে গেলে
+   পুরো login card/button নড়বে না */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .card:has(.pw-wrap):hover{transform:none}
+}
+.pw-eye:hover{color:var(--ink);background:rgba(99,102,241,.12)}
+.pw-eye:focus-visible{outline:3px solid rgba(99,102,241,.65);outline-offset:1px}
+.pw-eye[aria-pressed="true"]{color:#4f46e5}
+body.gate-mode .pw-eye{color:#b9cdf5}
+body.gate-mode .pw-eye:hover{color:#fff;background:rgba(255,255,255,.14)}
+body.gate-mode .pw-eye[aria-pressed="true"]{color:#fcd34d}
+html[data-theme="light"] body.gate-mode .pw-eye{color:#55678a}
+html[data-theme="light"] body.gate-mode .pw-eye:hover{color:#0b2a63;background:rgba(29,111,224,.1)}
+html[data-theme="light"] body.gate-mode .pw-eye[aria-pressed="true"]{color:#1d4ed8}
+html[data-theme="dark"] body.gate-mode .pw-eye{color:#ababab}
+html[data-theme="dark"] body.gate-mode .pw-eye:hover{color:#fff;background:rgba(255,255,255,.12)}
+html[data-theme="dark"] .pw-eye{color:#a8a8a8}
+html[data-theme="dark"] .pw-eye:hover{color:#fff}
+html[data-theme="dark"] .pw-eye[aria-pressed="true"]{color:#fcd34d}
+.pw-msg[hidden]{display:none!important}
+.pw-msg{display:none;margin-top:6px;font-size:.9rem;font-weight:700;line-height:1.45}
+.pw-msg.show{display:block}
+.pw-msg.error{color:var(--danger)}
+body.gate-mode .pw-msg.error{color:#fda4af}
+html[data-theme="light"] body.gate-mode .pw-msg.error{color:#be123c}
+html[data-theme="dark"] body.gate-mode .pw-msg.error{color:#fda4af}
+.pw-wrap>input.pw-invalid{border-color:var(--danger)!important;
+  box-shadow:0 0 0 4px rgba(225,29,72,.18)!important}
+@keyframes pwShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}
+  55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+.pw-wrap.pw-shake{animation:pwShake .32s ease}
+/* password দেখানো অবস্থায় (type=text) ঘরের রঙ password অবস্থার মতোই থাকবে */
+.online-form input.pw-input,.login-online input.pw-input{
+  background:var(--surface);min-height:3.15rem;font-size:1.02rem}
+body.gate-mode input.pw-input{background:#04163d;border-color:#2b5aa8;color:#fff}
+html[data-theme="light"] body.gate-mode input.pw-input{
+  background:#fff;border-color:#b9d4fb;color:#16233c}
+html[data-theme="dark"] body.gate-mode input.pw-input{
+  background:#0c0c0c;border-color:#3a3a3a;color:#fff}
+html[data-theme="dark"] .online-form input.pw-input{background:#0c0c0c}
+@media print{.pw-eye{display:none!important}.pw-wrap>input{padding-right:12px!important}}
+
+/* ---------- popup-এর লাল ✕ close: একদম স্থির ----------
+   চোখের icon-এর একই সমস্যা: global button hover-lift-এর
+   position:relative + transform !important এই absolute ✕-কে
+   in-flow করে দিত, তাই cursor নিলেই ওটা লাফিয়ে জায়গা বদলাত
+   আর নিচের লেখা নড়ত। সব popup-এর ✕-ই .modal-close, তাই এই
+   এক নিয়মেই সবগুলো স্থির: hover/active/focus-এ শুধু রঙ
+   সামান্য গাঢ় হবে, জায়গা/আকার একটুও বদলাবে না। */
+button.modal-close{position:absolute!important;top:12px;right:12px;z-index:2;
+  transform:none!important;transition:background .18s ease,color .18s ease!important;
+  box-shadow:0 7px 18px rgba(225,29,72,.38)!important;filter:none!important;
+  width:2.6rem;height:2.6rem;min-width:2.6rem;min-height:2.6rem;
+  max-width:2.6rem;max-height:2.6rem;box-sizing:border-box;margin:0;flex:none;padding:0;
+  -webkit-tap-highlight-color:transparent}
+/* specificity global lift-এর (button:not(:disabled):hover) চেয়ে বেশি
+   হতে হবে, নাহলে দুটোই !important বলে lift-টাই জিতে ✕ লাফায় */
+button.modal-close:not(:disabled):hover,button.modal-close:not(:disabled):active,
+button.modal-close:focus{
+  position:absolute!important;top:12px;right:12px;transform:none!important;
+  box-shadow:0 7px 18px rgba(225,29,72,.38)!important;filter:none!important}
+button.modal-close:not(:disabled):hover{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+button.modal-close:not(:disabled):active{background:linear-gradient(135deg,#e11d48,#9f1239);color:#fff}
+button.modal-close:focus-visible{outline:3px solid rgba(225,29,72,.55);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -2034,9 +2128,25 @@ function setTheme(choice){
 }
 function updateSideSync(){
   var t=document.getElementById("sideSyncText"); if(!t) return;
-  t.textContent = sbUser ? "Connected to Supabase" : "ডাটা এই ডিভাইসে সেভ আছে";
+  /* sidebar-এর sync box-ও header pill-এর একই অবস্থা দেখাবে:
+     অফলাইন / sync বাকি / Online ✓ সেভ হয়েছে / শুধু ডিভাইসে সেভ */
   var title=document.getElementById("sideSyncTitle");
-  if(title) title.textContent = sbUser ? "Online Sync" : "Offline";
+  if(!navigator.onLine){
+    if(title) title.textContent="অফলাইন";
+    t.textContent="ডিভাইসে সেভ আছে — online হলেই sync হবে";
+  }else if(sbUser && typeof syncState!=="undefined" && syncState==="syncing"){
+    if(title) title.textContent="Online Sync";
+    t.textContent="Sync হচ্ছে…";
+  }else if(sbUser && typeof needsSync==="function" && needsSync()){
+    if(title) title.textContent="Online Sync";
+    t.textContent="Sync বাকি আছে — নিজে থেকে যাবে";
+  }else if(sbUser){
+    if(title) title.textContent="Online Sync";
+    t.textContent="Online ✓ সেভ হয়েছে";
+  }else{
+    if(title) title.textContent="Offline";
+    t.textContent="ডাটা এই ডিভাইসে সেভ আছে";
+  }
   var a=document.getElementById("sideAdminMode"), m=document.getElementById("sideMemberMode");
   if(a) a.style.display = isAdmin() ? "" : "none";
   if(m) m.style.display = isAdmin() ? "none" : "";
@@ -2081,6 +2191,191 @@ document.addEventListener("click",function(e){
   b.setAttribute("aria-expanded",open?"true":"false");
   b.textContent=open?"See less · কম দেখুন ▴":"See more · আরো দেখুন ▾";
 },true);
+/* ============================================================
+   Password সবসময় English-এ: প্রতিটা password ঘরে (room Admin gate,
+   Panel থেকে Admin, রুম তৈরি, Settings-এ password বদল, rename/delete,
+   Online Admin Login/Sign Up) —
+   ১) বাংলা/অন্য non-English অক্ষর ঢুকলেই বাদ যাবে আর ঘরের নিচে
+      "Password English-এ দিন" hint দেখাবে; নীরবে মেনে নেওয়া হবে না।
+   ২) lang="en" + autocapitalize/autocorrect/spellcheck off দিয়ে
+      mobile keyboard-কে English-এ আসতে বলা হয় (সব ফোনে web থেকে
+      keyboard-এর ভাষা জোর করে বদলানো যায় না — তাই উপরের যাচাই-ই আসল রক্ষা)।
+   ৩) ঘরের ভিতরে ডানদিকে show/hide (চোখ) icon।
+   আগের সেভ করা password hash-এ কোনো হাত দেওয়া হয় না। */
+var PW_ENGLISH_HINT="Password English-এ দিন — বাংলায় password হবে না। English অক্ষর, সংখ্যা বা চিহ্ন দিন।";
+var PW_EYE_SHOW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+var PW_EYE_HIDE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4l16 16"/><path d="M9.9 6.2A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-3.2 3.9M6 8.2A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.3 3.3-.7"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg>';
+function pwIsEnglish(v){ return /^[\x20-\x7E]*$/.test(String(v==null?"":v)); }
+function pwMsgEl(inp){
+  var wrap=inp.closest?inp.closest(".pw-wrap"):null;
+  if(!wrap) return null;
+  var msg=wrap.nextElementSibling;
+  return (msg && msg.classList && msg.classList.contains("pw-msg"))?msg:null;
+}
+function pwShowMsg(inp,text){
+  if(!inp) return;
+  enhancePasswordField(inp);
+  var msg=pwMsgEl(inp);
+  if(msg){ msg.textContent=text; msg.className="pw-msg error show"; msg.hidden=false; }
+  inp.classList.add("pw-invalid");
+  inp.setAttribute("aria-invalid","true");
+}
+function pwClearMsg(inp){
+  if(!inp) return;
+  var msg=pwMsgEl(inp);
+  if(msg){ msg.textContent=""; msg.className="pw-msg"; msg.hidden=true; }
+  inp.classList.remove("pw-invalid");
+  inp.removeAttribute("aria-invalid");
+}
+/* ভুল password: পেজ বদল নয় — একই ঘরের নিচে inline error, ঘর খালি করে
+   আবার লেখার জন্য ready (focus সেখানেই থাকবে) */
+function pwFail(inp,text){
+  if(!inp) return;
+  pwShowMsg(inp,text);
+  inp.value="";
+  var wrap=inp.closest?inp.closest(".pw-wrap"):null;
+  if(wrap){
+    wrap.classList.remove("pw-shake");
+    void wrap.offsetWidth; /* animation আবার চালাতে reflow */
+    wrap.classList.add("pw-shake");
+  }
+  try{ inp.focus({preventScroll:true}); }catch(e){ inp.focus(); }
+}
+/* submit-এর আগে শেষ যাচাই: কোনোভাবে non-English ঢুকে থাকলে
+   চুপচাপ বাদ দিয়ে এগিয়ে যাওয়া নয় — hint দেখিয়ে থামবে */
+function pwCheckEnglish(inp){
+  if(!inp) return true;
+  if(pwIsEnglish(inp.value)) return true;
+  inp.value=String(inp.value).replace(/[^\x20-\x7E]/g,"");
+  pwShowMsg(inp,PW_ENGLISH_HINT);
+  try{ inp.focus({preventScroll:true}); }catch(e){ inp.focus(); }
+  return false;
+}
+function pwEnglishAttrs(inp,inputMode){
+  inp.setAttribute("lang","en");
+  inp.setAttribute("inputmode",inputMode);
+  inp.setAttribute("autocapitalize","off");
+  inp.setAttribute("autocorrect","off");
+  inp.setAttribute("spellcheck","false");
+  inp.setAttribute("dir","ltr");
+}
+function enhancePasswordField(inp){
+  if(!inp || inp._pwBound) return;
+  inp._pwBound=true;
+  pwEnglishAttrs(inp,"text");
+  if(!inp.getAttribute("autocomplete")) inp.setAttribute("autocomplete","current-password");
+  inp.classList.add("pw-input");
+  inp.setAttribute("data-pw-enhanced","1");
+  var wrap=inp.parentNode;
+  if(!wrap || !wrap.classList || !wrap.classList.contains("pw-wrap")){
+    wrap=document.createElement("span");
+    wrap.className="pw-wrap";
+    inp.parentNode.insertBefore(wrap,inp);
+    wrap.appendChild(inp);
+  }
+  var eye=wrap.querySelector(".pw-eye");
+  if(!eye){
+    eye=document.createElement("button");
+    eye.type="button"; /* form submit হবে না, page বদলাবে না */
+    eye.className="pw-eye";
+    /* দুটো icon-ই আগে থেকে DOM-এ, একই fixed size — toggle-এ শুধু
+       hidden বদলায়, innerHTML বদলে re-render/layout shift হয় না */
+    eye.innerHTML='<span class="pw-ico pw-ico-show" aria-hidden="true">'+PW_EYE_SHOW+'</span>'
+      +'<span class="pw-ico pw-ico-hide" aria-hidden="true" hidden>'+PW_EYE_HIDE+'</span>';
+    wrap.appendChild(eye);
+  }
+  var icoShow=eye.querySelector(".pw-ico-show");
+  var icoHide=eye.querySelector(".pw-ico-hide");
+  function syncEye(){
+    var shown=inp.type==="text";
+    if(icoShow) icoShow.hidden=shown;
+    if(icoHide) icoHide.hidden=!shown;
+    eye.setAttribute("aria-label",shown?"Password লুকান (hide password)":"Password দেখুন (show password)");
+    eye.setAttribute("aria-pressed",shown?"true":"false");
+    eye.title=shown?"Password লুকান":"Password দেখুন";
+  }
+  syncEye();
+  /* click-এর আগেই মনে রাখা: password ঘরে focus ছিল কি না।
+     mousedown preventDefault focus/caret যেখানে ছিল সেখানেই রাখে,
+     label-এর ভিতরে থাকলেও click ঘরে forward হয় না। */
+  var pwWasFocused=false;
+  eye.addEventListener("pointerdown",function(){
+    pwWasFocused=(document.activeElement===inp);
+  });
+  eye.addEventListener("mousedown",function(e){
+    pwWasFocused=pwWasFocused||(document.activeElement===inp);
+    e.preventDefault();
+  });
+  eye.addEventListener("click",function(e){
+    e.preventDefault(); e.stopPropagation();
+    var wasFocused=pwWasFocused||(document.activeElement===inp);
+    pwWasFocused=false;
+    var start=null,end=null;
+    if(wasFocused){ try{ start=inp.selectionStart; end=inp.selectionEnd; }catch(err){} }
+    var sx=window.scrollX||0, sy=window.scrollY||0;
+    /* শুধু type + icon বদলায় — form/page re-render হয় না */
+    inp.type=(inp.type==="password")?"text":"password";
+    syncEye();
+    if(wasFocused){
+      /* লিখতে লিখতে চোখ চাপলে focus/caret আগের জায়গাতেই ফেরে */
+      try{ inp.focus({preventScroll:true}); }catch(err){ inp.focus(); }
+      if(start!=null){ try{ inp.setSelectionRange(start,end); }catch(err){} }
+    }
+    /* focus ছিল না এমন ঘরে জোর করে focus দেওয়া হয় না — তাই ফোনে
+       keyboard খুলে page/button লাফায় না; scroll-ও যেখানে ছিল সেখানেই */
+    if((window.scrollX||0)!==sx||(window.scrollY||0)!==sy){
+      try{ window.scrollTo(sx,sy); }catch(err){}
+    }
+  });
+  var msg=pwMsgEl(inp);
+  if(!msg){
+    msg=document.createElement("span");
+    msg.className="pw-msg";
+    msg.hidden=true;
+    msg.setAttribute("role","alert");
+    wrap.parentNode.insertBefore(msg,wrap.nextSibling);
+  }
+  if(!inp.getAttribute("aria-label")){
+    var lbl=inp.closest?inp.closest("label"):null;
+    var lblSpan=lbl?lbl.querySelector(":scope > span"):null;
+    var lblText=lblSpan?lblSpan.textContent.trim():"";
+    if(lblText) inp.setAttribute("aria-label",lblText);
+  }
+  if(inp.id) msg.id=inp.id+"PwMsg";
+  inp.setAttribute("aria-describedby",msg.id||"");
+  inp.addEventListener("input",function(){
+    var v=inp.value;
+    if(pwIsEnglish(v)){
+      if(msg.textContent===PW_ENGLISH_HINT) pwClearMsg(inp);
+      return;
+    }
+    var caret=null;
+    try{ caret=inp.selectionStart; }catch(err){}
+    var removedBefore=0;
+    if(caret!=null)
+      removedBefore=v.slice(0,caret).replace(/[\x20-\x7E]/g,"").length;
+    inp.value=v.replace(/[^\x20-\x7E]/g,"");
+    if(caret!=null){ try{ inp.setSelectionRange(caret-removedBefore,caret-removedBefore); }catch(err){} }
+    pwShowMsg(inp,PW_ENGLISH_HINT);
+  });
+}
+function enhancePasswordFields(root){
+  var scope=root||document;
+  scope.querySelectorAll('input[type="password"],input.pw-input').forEach(enhancePasswordField);
+  scope.querySelectorAll('input[type="email"]').forEach(function(inp){
+    if(inp._pwEmailBound) return;
+    inp._pwEmailBound=true;
+    pwEnglishAttrs(inp,"email");
+    if(!inp.getAttribute("autocomplete")) inp.setAttribute("autocomplete","email");
+  });
+}
+/* যেকোনো screen/popup নতুন করে আঁকা হলেই তার password/email ঘরগুলো
+   নিজে থেকে তৈরি হয়ে যাবে — কোনো ঘর বাদ পড়বে না */
+if(window.MutationObserver && document.body){
+  new MutationObserver(function(){ enhancePasswordFields(document); })
+    .observe(document.body,{childList:true,subtree:true});
+}
+
 function shiftMonth(key,delta){
   var p=key.split("-"); var d=new Date(+p[0], +p[1]-1+delta, 1);
   return d.getFullYear()+"-"+pad(d.getMonth()+1);
@@ -2136,12 +2431,84 @@ function isAdmin(){
    - রুমের home page (dashboard)-এ থাকলে "← ফিরে যান" → landing page-এ বেরিয়ে যায়।
    - অন্য সব পেজে "← পিছনে" → ঠিক এক step আগের পেজে যায়, landing-এ নয়। */
 var navStack=[];
+
+/* ---------------- scroll position মনে রাখা ----------------
+   এক পেজের যেখান থেকে অন্য পেজে ঢুকবেন, back করলে ঠিক সেই জায়গাতেই
+   ফিরবেন — পেজের উপরে বা একেবারে নিচে নয়।
+   - pushNav() আগের পেজের snapshot-এর সঙ্গে তার scrollY-ও রাখে, তাই
+     back-এর প্রতিটা step হুবহু আগের position-এ ফেরে (tab বদল,
+     সদস্যের বার থেকে মিল শিট, landing থেকে রুম/gate — সবই)।
+   - scrollMemory-তে প্রতি screen/tab-এর শেষ position আলাদা করে থাকে;
+     Home/← ফিরে যান দিয়ে landing-এ ফিরলেও landing-এর আগের জায়গা,
+     আর stack খালি থাকা fallback back-এও আগের tab-এর জায়গা ফেরে।
+   - সামনে নতুন পেজে ঢুকলে আগের মতোই উপর থেকে শুরু হয়।
+   - popup খোলা/বন্ধ আর edit/sync-এর re-render নিচের পেজের position
+     বদলায় না (render() wrapper + overlay পর্যবেক্ষণ নিচে)। */
+var scrollMemory={};
+var pendingRestoreToken=0;
+var overlayRestoreSuppress=false;
+try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch(e){}
+function scrollKeyOf(s){
+  if(!s || s.screen==="landing") return "landing";
+  if(s.screen==="gate") return "gate|"+(s.roomId||"");
+  return "room|"+(s.roomId||"")+"|"+(s.role||"")+"|"
+    +(s.sheetMemberId?("sheet|"+s.sheetMemberId):(s.tab||"dashboard"));
+}
+function currentScrollKey(){ return scrollKeyOf(ui); }
+function rememberScroll(){
+  scrollMemory[currentScrollKey()]=window.scrollY||window.pageYOffset||0;
+}
+function rememberedScroll(s){
+  var y=scrollMemory[scrollKeyOf(s)];
+  return (typeof y==="number" && isFinite(y))?y:null;
+}
+function cancelPendingRestore(){ pendingRestoreToken++; }
+function restoreScroll(y){
+  if(typeof y!=="number" || !isFinite(y) || y<0) y=0;
+  var token=++pendingRestoreToken;
+  /* render-এর পরপরই (paint-এর আগেই) বসানো হয়, তাই উপরে ঝলক দেখা
+     যায় না; layout/font/sticky header বসার পরের frame-গুলোতে আবার
+     মিলিয়ে দেওয়া হয় যাতে position হুবহু আগেরটাই থাকে */
+  window.scrollTo(0,y);
+  requestAnimationFrame(function(){
+    if(token!==pendingRestoreToken) return;
+    if(Math.abs((window.scrollY||0)-y)>1) window.scrollTo(0,y);
+    requestAnimationFrame(function(){
+      if(token!==pendingRestoreToken) return;
+      if(Math.abs((window.scrollY||0)-y)>1) window.scrollTo(0,y);
+    });
+  });
+}
+function scrollToTop(){
+  /* সামনে নতুন পেজ = উপর থেকে; আগের back-restore যেন পরে টেনে না নেয়,
+     আর popup বন্ধের সঙ্গে এই navigation হলে popup-restore-ও চলবে না */
+  cancelPendingRestore();
+  overlayRestoreSuppress=true;
+  window.scrollTo(0,0);
+}
+/* ব্যবহারকারী নিজে scroll শুরু করলে pending restore আর টানবে না */
+["wheel","touchstart","pointerdown","keydown"].forEach(function(ev){
+  window.addEventListener(ev,function(){ cancelPendingRestore(); },{passive:true});
+});
+/* বর্তমান পেজের position সবসময় হালনাগাদ থাকে (প্রতি screen/tab আলাদা) */
+var scrollRecordQueued=false;
+window.addEventListener("scroll",function(){
+  if(scrollRecordQueued) return;
+  scrollRecordQueued=true;
+  requestAnimationFrame(function(){
+    scrollRecordQueued=false;
+    rememberScroll();
+  });
+},{passive:true});
+
 function isRoomHome(){
   return ui.screen==="room" && ui.tab==="dashboard" && !ui.sheetMemberId;
 }
 function navSnapshot(){
+  rememberScroll();
   return {screen:ui.screen, roomId:ui.roomId, role:ui.role,
-          tab:ui.tab, sheetMemberId:ui.sheetMemberId, openPanel:false};
+          tab:ui.tab, sheetMemberId:ui.sheetMemberId, openPanel:false,
+          scrollY:window.scrollY||window.pageYOffset||0};
 }
 function sameNav(a,b){
   return a && b && a.screen===b.screen && a.roomId===b.roomId && a.role===b.role
@@ -2151,26 +2518,38 @@ function sameNav(a,b){
 function pushNav(openPanel){
   var snap=navSnapshot();
   snap.openPanel=!!openPanel;
-  if(navStack.length && sameNav(navStack[navStack.length-1],snap)) return;
+  if(navStack.length && sameNav(navStack[navStack.length-1],snap)){
+    /* একই পেজের snapshot আগেই থাকলে নতুনটা না রেখে তার position-টাই
+       হালনাগাদ করো — back করলে সর্বশেষ জায়গাতেই ফিরবে */
+    navStack[navStack.length-1].scrollY=snap.scrollY;
+    return;
+  }
   navStack.push(snap);
   if(navStack.length>60) navStack.splice(1,navStack.length-60);
 }
 function resetNavToLanding(){
-  navStack=[{screen:"landing",roomId:null,role:null,tab:"dashboard",sheetMemberId:null}];
+  var y=(ui.screen==="landing")?(window.scrollY||0):rememberedScroll(null);
+  if(y==null) y=0;
+  scrollMemory.landing=y;
+  navStack=[{screen:"landing",roomId:null,role:null,tab:"dashboard",sheetMemberId:null,scrollY:y}];
 }
 function applyNav(snap){
   ui.editingExpenseId=null; ui.editingDepositId=null; ui.editingMemberId=null;
   if(!snap || snap.screen==="landing"){
     clearAdminUnlock();
     state=null; ui.screen="landing"; ui.role=null; ui.roomId=null; ui.sheetMemberId=null;
-    navStack=[]; render(); return;
+    navStack=[]; render();
+    /* landing-এর যেখান থেকে রুমে ঢুকেছিলেন, ঠিক সেখানেই ফিরুন */
+    restoreScroll((snap && typeof snap.scrollY==="number")
+      ? snap.scrollY : (rememberedScroll(null)||0));
+    return;
   }
   var room=null;
   for(var i=0;i<db.rooms.length;i++) if(db.rooms[i].id===snap.roomId) room=db.rooms[i];
   if(!room){ /* রুম মোছা হয়ে গেলে মোছা রুমে ফেরা যাবে না */
     clearAdminUnlock();
     state=null; ui.screen="landing"; ui.role=null; ui.roomId=null; ui.sheetMemberId=null;
-    navStack=[]; render(); return;
+    navStack=[]; render(); restoreScroll(rememberedScroll(null)||0); return;
   }
   state=room; ui.roomId=room.id; ui.screen=snap.screen;
   if(snap.screen==="gate") clearAdminUnlock();
@@ -2183,7 +2562,10 @@ function applyNav(snap){
   if(ui.sheetMemberId && !memberById(ui.sheetMemberId)){
     ui.sheetMemberId=null; ui.tab="meals";
   }
-  render(); window.scrollTo(0,0);
+  render();
+  /* back = আগের পেজের হুবহু আগের scroll position, উপরে/নিচে নয় */
+  restoreScroll((typeof snap.scrollY==="number")
+    ? snap.scrollY : (rememberedScroll(ui)||0));
   /* Panel থেকে লক করে gate-এ গেলে পিছনে চাপলে রুমের পেজে Panel popup-সহ ফিরবে */
   if(snap.openPanel && ui.screen==="room") openPanel();
 }
@@ -2200,9 +2582,10 @@ function goBackOneStep(){
   if(isRoomHome()){ goLanding(); return; }
   while(navStack.length && sameNav(navStack[navStack.length-1],navSnapshot())) navStack.pop();
   if(navStack.length){ applyNav(navStack.pop()); return; }
-  /* stack খালি থাকলেও এক step-ই পিছনে যাবে, সরাসরি landing-এ নয় */
-  if(ui.sheetMemberId){ ui.sheetMemberId=null; render(); window.scrollTo(0,0); return; }
-  if(ui.screen==="room"){ ui.tab="dashboard"; render(); window.scrollTo(0,0); return; }
+  /* stack খালি থাকলেও এক step-ই পিছনে যাবে, সরাসরি landing-এ নয়;
+     আগের tab-এর মনে রাখা position-এই ফিরবে */
+  if(ui.sheetMemberId){ ui.sheetMemberId=null; render(); restoreScroll(rememberedScroll(ui)||0); return; }
+  if(ui.screen==="room"){ ui.tab="dashboard"; render(); restoreScroll(rememberedScroll(ui)||0); return; }
   goLanding();
 }
 /* ফোনের inbuilt back button / back gesture, ল্যাপটপের browser back,
@@ -2327,10 +2710,30 @@ function requestBack(){
 /* যেকোনো popup খুললেই/বন্ধ হলেই guard sync হবে — Panel, create-room
    wizard, confirm, সবগুলোই। ফলে popup খোলা অবস্থায় system back চাপলে
    শুধু popup-টাই বন্ধ হবে, পেজ বদলাবে না; landing-এ popup খোলা থাকলেও
-   back app থেকে বের করে দেবে না। */
+   back app থেকে বের করে দেবে না।
+   সঙ্গে popup খোলার মুহূর্তের scroll position মনে রাখা হয়: popup বন্ধ
+   হলে নিচের পেজ ঠিক আগের জায়গাতেই থাকবে। তবে বন্ধের সঙ্গে অন্য পেজে
+   গেলে (Panel → Settings/gate/landing) সেই navigation-এর scroll-ই
+   থাকবে — পেজ বদলেছে কিনা দেখে তবেই restore হয়। */
+var overlayWasOpen=false, overlayScrollY=0, overlayScrollKey=null;
 try{
-  new MutationObserver(function(){ syncBrowserBack(); })
-    .observe(document.getElementById("overlayRoot"),{childList:true});
+  new MutationObserver(function(){
+    var open=overlayOpen();
+    if(open && !overlayWasOpen){
+      overlayScrollY=window.scrollY||0;
+      overlayScrollKey=currentScrollKey();
+      overlayRestoreSuppress=false;
+    }else if(!open && overlayWasOpen){
+      if(!overlayRestoreSuppress
+         && overlayScrollKey===currentScrollKey()
+         && Math.abs((window.scrollY||0)-overlayScrollY)>1)
+        restoreScroll(overlayScrollY);
+      overlayRestoreSuppress=false;
+      overlayScrollKey=null;
+    }
+    overlayWasOpen=open;
+    syncBrowserBack();
+  }).observe(document.getElementById("overlayRoot"),{childList:true});
 }catch(e){}
 function save(){
   /* online রুমে বদল হয়েছে কিনা fingerprint দিয়ে ধরা হয় — প্রতিটা edit-এর
@@ -2522,7 +2925,19 @@ function bindOverlayClose(onClose){
 }
 
 /* ---------------- render shell ---------------- */
+/* re-render (edit, sync, মাস বদল) হলে scroll position যেখানে ছিল
+   সেখানেই থাকবে — নতুন HTML বসাতে গিয়ে browser position সরিয়ে দিলে
+   সঙ্গে সঙ্গে আগের জায়গায় ফিরিয়ে দেওয়া হয়। পেজ বদলের navigation-এ
+   caller এরপর নিজের scroll বসায় (সামনে গেলে উপর, back-এ আগের জায়গা),
+   সবই একই frame-এ, তাই মাঝখানের কোনো ঝলক দেখা যায় না। */
 function render(){
+  var keepX=window.scrollX||0, keepY=window.scrollY||0;
+  renderView();
+  if(Math.abs((window.scrollY||0)-keepY)>1
+     || Math.abs((window.scrollX||0)-keepX)>1)
+    window.scrollTo(keepX,keepY);
+}
+function renderView(){
   document.body.classList.toggle("member-view", ui.screen==="room" && !isAdmin());
   document.body.classList.toggle("landing-mode", ui.screen==="landing");
   document.body.classList.toggle("room-mode", ui.screen==="room");
@@ -2615,7 +3030,7 @@ function render(){
     var mta=document.getElementById("memberToAdmin");
     if(mta) mta.onclick=function(){
       clearAdminUnlock();
-      pushNav(); ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render();
+      pushNav(); ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render(); scrollToTop();
     };
   }
   if(ui.sheetMemberId){ v.innerHTML=viewMealSheet(); bindMealSheet(); save(); syncBrowserBack(); return; }
@@ -2634,25 +3049,28 @@ function goLanding(){
   navStack=[];
   ui.screen="landing"; ui.role=null; ui.roomId=null; ui.sheetMemberId=null;
   ui.editingExpenseId=null; ui.editingDepositId=null; ui.editingMemberId=null;
-  state=null; save(); render(); window.scrollTo(0,0);
+  state=null; save(); render();
+  /* Home / ← ফিরে যান / Panel থেকে রুমের তালিকায় ফেরা — landing-এর
+     যেখান থেকে ঢুকেছিলেন ঠিক সেখানেই থাকবেন, উপরে নয় */
+  restoreScroll(rememberedScroll(null)||0);
 }
 function openRoomGate(room){
   clearAdminUnlock();
   pushNav();
   state=room; ui.roomId=room.id; ui.role=null; ui.sheetMemberId=null;
-  ui.month=curMonthKey(); ui.mealDate=todayStr(); ui.screen="gate"; render(); window.scrollTo(0,0);
+  ui.month=curMonthKey(); ui.mealDate=todayStr(); ui.screen="gate"; render(); scrollToTop();
 }
 function enterRoom(role){
   if(role==="admin" && (!state || adminUnlockedRoomId!==state.id)){
     /* password যাচাই ছাড়া Admin ঢোকা যাবে না — online login থাকলেও নয় */
-    ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render(); return;
+    ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render(); scrollToTop(); return;
   }
   if(role!=="admin") clearAdminUnlock();
   pushNav();
   ui.role=role; ui.screen="room"; ui.tab="dashboard"; ui.sheetMemberId=null;
   ui.month=curMonthKey(); ui.mealDate=todayStr(); render();
   /* dashboard খুললেই একদম উপর থেকে — উপরের welcome box-টাই প্রথমে দেখাবে */
-  window.scrollTo(0,0);
+  scrollToTop();
 }
 /* sticky sheet header যাতে tabs-এর ঠিক নিচে আটকায় */
 function syncTabsHeight(){
@@ -2706,8 +3124,9 @@ function openPanel(){
        Panel popup-সহ ফিরবে — তবে Member view-তে (শুধু দেখা যাবে),
        Admin edit session back দিয়ে ফেরত আসবে না। */
     navStack=[{screen:"room",roomId:ui.roomId,role:"member",
-               tab:ui.tab,sheetMemberId:ui.sheetMemberId,openPanel:true}];
-    ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render();
+               tab:ui.tab,sheetMemberId:ui.sheetMemberId,openPanel:true,
+               scrollY:window.scrollY||0}];
+    ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render(); scrollToTop();
     toast("লক করা হয়েছে — Admin password ছাড়া edit করা যাবে না");
   };
   document.getElementById("panelRooms").onclick=function(){ closeOverlay(); goLanding(); };
@@ -2716,7 +3135,7 @@ function openPanel(){
     closeOverlay();
     if(!(ui.tab==="settings" && !ui.sheetMemberId)) pushNav();
     ui.tab="settings"; ui.sheetMemberId=null; render();
-    window.scrollTo({top:0});
+    scrollToTop();
   };
   var pm=document.getElementById("panelMemberView");
   if(pm) pm.onclick=function(){
@@ -2724,14 +3143,15 @@ function openPanel(){
     closeOverlay(); pushNav();
     /* Member view-তে গেলে আগের পেজগুলোও Member হিসেবেই ফিরবে, Admin হিসেবে নয় */
     navStack.forEach(function(snap){ if(snap.screen==="room") snap.role="member"; });
+    /* একই পেজের Member view — যেখানে ছিলেন সেখানেই থাকবেন */
     ui.role="member"; ui.sheetMemberId=null; render();
     toast("Member Panel চালু — এখন শুধু দেখা যাবে");
   };
   var pa=document.getElementById("panelAdminLogin");
   if(pa) pa.onclick=function(){
     clearAdminUnlock();
-    closeOverlay(); pushNav(true); /* gate থেকে পিছনে গেলে রুমে Panel popup-সহ ফিরবে */
-    ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render();
+    closeOverlay(); pushNav(true); /* gate থেকে পিছনে গেলে রুমে Panel popup-সহ আগের position-এই ফিরবে */
+    ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render(); scrollToTop();
   };
   syncBrowserBack(); /* Panel খোলা অবস্থায় system back শুধু Panel-টাই বন্ধ করবে */
 }
@@ -2749,11 +3169,27 @@ function viewLanding(){
      popup-এ খুলবে; Panel-এর ভিতরেও একই form আছে), তার নিচে Your Mess Rooms। */
   var html='<div class="login-split">'+offlineCardHtml()+shareCodeCardHtml()+'</div>'
     +onlineEntryHtml();
-  html+='<div class="card rooms-card"><h2>আপনার মেস রুম (Your Mess Rooms) — '+bn(db.rooms.length)+'টি</h2>';
-  if(!db.rooms.length){
+  /* তালিকায় demo mess সবসময় একটাই দেখাবে — সবার দেখার জন্য নমুনা।
+     আগে একাধিক demo রুম তৈরি হয়ে থাকলে শুধু প্রথমটাই দেখাবে, বাকি
+     demo লুকানো থাকবে (মোছা হবে না); নিজের তৈরি রুম সবই আগের মতো
+     দেখাবে। কোনো demo রুমই না থাকলে নিচে একটা demo সারি থাকবেই,
+     খুললেই demo চালু হবে — তাই তালিকায় demo কখনো হারায় না, আবার
+     একটার বেশি কখনো আসেও না। */
+  var demoShown=false, visibleRooms=[];
+  db.rooms.forEach(function(room){
+    if(room.isDemo){
+      if(demoShown) return;
+      demoShown=true;
+    }
+    visibleRooms.push(room);
+  });
+  var hasOwnRoom=db.rooms.some(function(room){ return !room.isDemo; });
+  html+='<div class="card rooms-card"><h2>আপনার মেস রুম (Your Mess Rooms) — '
+    +bn(visibleRooms.length+(demoShown?0:1))+'টি</h2>';
+  if(!hasOwnRoom){
     html+='<p class="muted">এখনো কোনো মেস রুম তৈরি হয়নি। উপরে Offline ভাগ থেকে প্রথম রুমটা তৈরি করুন।</p>';
   }
-  db.rooms.forEach(function(room){
+  visibleRooms.forEach(function(room){
     var c=roomSummary(room);
     html+='<div class="list-row room-card"><div class="avatar">'+esc((room.messName||"ম").slice(0,1))+"</div>"
       +'<div class="grow"><div class="room-title">'+esc(room.messName||"মেস রুম")
@@ -2770,6 +3206,16 @@ function viewLanding(){
       +(room.shareView?"":'<button class="icon-btn" data-rename-room="'+room.id+'">নাম বদলান</button>')
       +'<button class="icon-btn del" data-delete-room="'+room.id+'">মুছুন</button></div>';
   });
+  if(!demoShown){
+    /* demo রুম এখনো তৈরি হয়নি — তবু তালিকায় একটা demo সারি সবসময়
+       থাকবে; খুললেই ওই একটা demo রুম তৈরি হয়ে চালু হবে */
+    html+='<div class="list-row room-card"><div class="avatar">ড</div>'
+      +'<div class="grow"><div class="room-title">ডেমো মেস (নমুনা)'
+      +' <span class="tag other">ডেমো</span></div>'
+      +'<div class="small muted">সদস্য '+bn(4)+' জন · দিনে '+bn(3)+' বেলা মিল'
+      +' · নমুনা হিসাব — সবাই দেখতে পারবে</div></div>'
+      +'<button class="btn primary small-btn" data-open-demo="1">খুলুন</button></div>';
+  }
   html+='<div class="btn-row"><label class="btn small-btn" for="landingImport" style="cursor:pointer">ব্যাকআপ ফাইল ইমপোর্ট করুন</label>'
     +'<input type="file" id="landingImport" accept=".json,application/json" class="hidden"></div>'
     +helpHtml("ডাটা এই ডিভাইসে সেভ থাকে; Admin login করলে online-এও sync হয়।",
@@ -2794,6 +3240,8 @@ function bindLanding(){
     state=blankState(); state.id=uid(); openWizard(false);
   };
   document.getElementById("landingDemoBtn").onclick=function(){ loadDemo(); };
+  var demoRowBtn=document.querySelector("[data-open-demo]");
+  if(demoRowBtn) demoRowBtn.onclick=function(){ loadDemo(); };
   document.querySelectorAll("[data-open-room]").forEach(function(b){
     b.onclick=function(){
       var room=db.rooms.filter(function(r){return r.id===b.getAttribute("data-open-room");})[0];
@@ -2826,7 +3274,7 @@ function renameRoomFlow(room){
     +'<button class="modal-close" aria-label="বাতিল করে বন্ধ করুন">✕</button>'
     +"<h2>রুমের নাম বদলান</h2>"
     +'<label class="field"><span>মেস রুমের নাম</span><input type="text" id="rnName" value="'+esc(room.messName)+'"></label>'
-    +(room.adminHash?'<label class="field"><span>Admin password</span><input type="password" id="rnPass" autocomplete="current-password" placeholder="নাম বদলাতে Admin password দিন"></label>':"")
+    +(room.adminHash?'<label class="field"><span>Admin password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="rnPass" autocomplete="current-password" placeholder="নাম বদলাতে Admin password দিন"></label>':"")
     +'<div class="modal-actions"><button class="btn" id="rnCancel">বাতিল</button>'
     +'<button class="btn primary" id="rnSave">সেভ করুন</button></div></div></div>';
   bindOverlayClose(closeOverlay);
@@ -2836,8 +3284,12 @@ function renameRoomFlow(room){
     if(!name){ toast("রুমের নাম লিখুন"); return; }
     function done(){ room.messName=name; closeOverlay(); save(); render(); toast("রুমের নাম বদলানো হয়েছে ✓"); }
     if(room.adminHash){
-      verifyPassword(document.getElementById("rnPass").value,room.adminHash).then(function(ok){
-        if(ok) done(); else toast("Admin password ঠিক নয়");
+      var rnPass=document.getElementById("rnPass");
+      if(!pwCheckEnglish(rnPass)) return;
+      if(!rnPass.value){ pwShowMsg(rnPass,"Password লিখুন — Password English-এ দিন।"); rnPass.focus(); return; }
+      verifyPassword(rnPass.value,room.adminHash).then(function(ok){
+        if(ok) done();
+        else pwFail(rnPass,"ভুল password — আবার চেষ্টা করুন। Password English-এ দিন।");
       });
     }else done();
   };
@@ -2856,7 +3308,7 @@ function deleteRoomFlow(room){
         : "এই রুমের সদস্য, মিল, বাজার, জমা, বিল — সব ডাটা মুছে যাবে"
           +(room.cloudId?" (online থেকেও মুছে যাবে)":"")+"। ব্যাকআপ না থাকলে ফেরত আনা যাবে না।")
     +"</p>"
-    +((room.adminHash&&!room.shareView)?'<label class="field"><span>Admin password</span><input type="password" id="delPass" autocomplete="current-password" placeholder="মুছতে Admin password দিন"></label>':"")
+    +((room.adminHash&&!room.shareView)?'<label class="field"><span>Admin password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="delPass" autocomplete="current-password" placeholder="মুছতে Admin password দিন"></label>':"")
     +'<div class="modal-actions"><button class="btn" id="delCancel">বাতিল</button>'
     +'<button class="btn danger" id="delOk">হ্যাঁ, রুম মুছুন</button></div></div></div>';
   bindOverlayClose(closeOverlay);
@@ -2868,8 +3320,12 @@ function deleteRoomFlow(room){
       closeOverlay(); goLanding(); toast("মেস রুম মোছা হয়েছে");
     }
     if(room.adminHash&&!room.shareView){
-      verifyPassword(document.getElementById("delPass").value,room.adminHash).then(function(ok){
-        if(ok) done(); else toast("Admin password ঠিক নয়");
+      var delPass=document.getElementById("delPass");
+      if(!pwCheckEnglish(delPass)) return;
+      if(!delPass.value){ pwShowMsg(delPass,"Password লিখুন — Password English-এ দিন।"); delPass.focus(); return; }
+      verifyPassword(delPass.value,room.adminHash).then(function(ok){
+        if(ok) done();
+        else pwFail(delPass,"ভুল password — আবার চেষ্টা করুন। Password English-এ দিন।");
       });
     }else done();
   };
@@ -2897,7 +3353,7 @@ function viewGate(){
   }
   if(hasPass){
     html+='<label class="field"><span>Admin password</span>'
-      +'<input type="password" id="gatePass" autocomplete="current-password" placeholder="password লিখুন"></label>'
+      +'<input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="gatePass" autocomplete="current-password" placeholder="password লিখুন"></label>'
       +'<button class="btn primary" id="gateAdminBtn" style="width:100%">Admin হিসেবে ঢুকুন</button>';
   }else{
     html+=helpHtml("<strong>এই ডিভাইসে Admin password সেট হয়নি</strong> — এখন সেট করুন।",
@@ -2907,9 +3363,9 @@ function viewGate(){
         : "এখন একটা password সেট করে Admin হিসেবে ঢুকুন। ")
       +"এরপর থেকে প্রতিবার Admin ঢুকতে এই password লাগবে। Password-এর hash শুধু এই ডিভাইসেই থাকবে, online পাঠানো হবে না।")
       +'<label class="field"><span>নতুন Admin password</span>'
-      +'<input type="password" id="gatePass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর"></label>'
+      +'<input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="gatePass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর"></label>'
       +'<label class="field"><span>আবার লিখুন (confirm)</span>'
-      +'<input type="password" id="gatePass2" autocomplete="new-password" placeholder="একই password আবার"></label>'
+      +'<input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="gatePass2" autocomplete="new-password" placeholder="একই password আবার"></label>'
       +'<button class="btn primary" id="gateAdminBtn" style="width:100%">password সেট করে Admin হিসেবে ঢুকুন</button>';
   }
   html+='</div><div class="card" style="margin:0"><h2>Member panel</h2>'
@@ -2927,11 +3383,16 @@ function bindGate(){
   if(!adminBtn) return;
   var passInp=document.getElementById("gatePass");
   passInp.onkeydown=function(e){ if(e.key==="Enter") adminBtn.click(); };
+  var passInp2=document.getElementById("gatePass2");
+  if(passInp2) passInp2.onkeydown=function(e){ if(e.key==="Enter") adminBtn.click(); };
   var gatePending=false;
   adminBtn.onclick=function(){
     if(gatePending) return;
+    if(!pwCheckEnglish(passInp)) return;
+    if(passInp2 && !pwCheckEnglish(passInp2)) return;
     var pw=passInp.value;
     if(state.adminHash){
+      if(!pw){ pwShowMsg(passInp,"Password লিখুন — Password English-এ দিন।"); passInp.focus(); return; }
       gatePending=true; adminBtn.disabled=true;
       verifyPassword(pw,state.adminHash).then(function(ok){
         gatePending=false; adminBtn.disabled=false;
@@ -2940,18 +3401,17 @@ function bindGate(){
           enterRoom("admin"); toast("Admin হিসেবে ঢুকেছেন ✓");
         }else{
           clearAdminUnlock();
-          /* Member Panel থেকে এসে ভুল password দিলে Member view-তেই ফিরবে */
-          var top=navStack[navStack.length-1];
-          if(top && top.screen==="room" && top.role==="member" && top.roomId===state.id){
-            var snap=navStack.pop(); snap.openPanel=false;
-            applyNav(snap);
-          }
-          toast("password ঠিক নয় — Admin ঢোকা যায়নি");
+          /* ভুল password: home page / room home / Member view — কোথাও
+             ফিরে যাওয়া নয়। Panel থেকে Admin-এ আসুন বা সরাসরি gate
+             থেকে, এই password-এর জায়গাতেই থাকবেন, এখানেই
+             "ভুল password" দেখাবে, আবার চেষ্টা করা যাবে।
+             Admin unlock হয় না, তাই Member view-এর অধিকারই থাকে। */
+          pwFail(passInp,"ভুল password — আবার চেষ্টা করুন। Password English-এ দিন।");
         }
       });
     }else{
-      if(pw.length<4){ toast("password কমপক্ষে ৪ অক্ষরের দিন"); return; }
-      if(pw!==document.getElementById("gatePass2").value){ toast("দুই জায়গায় password মেলেনি"); return; }
+      if(pw.length<4){ pwShowMsg(passInp,"Password কমপক্ষে ৪ অক্ষরের দিন — Password English-এ দিন।"); passInp.focus(); return; }
+      if(pw!==passInp2.value){ pwFail(passInp2,"দুই জায়গায় password মেলেনি — একই password আবার লিখুন।"); return; }
       gatePending=true; adminBtn.disabled=true;
       hashPassword(pw).then(function(h){
         gatePending=false; adminBtn.disabled=false;
@@ -3498,7 +3958,7 @@ function bindMembers(){
   if(cancel) cancel.onclick=function(){ ui.editingMemberId=null; render(); };
   document.querySelectorAll("[data-edit-member]").forEach(function(b){
     b.onclick=function(){ ui.editingMemberId=b.getAttribute("data-edit-member"); render();
-      window.scrollTo({top:0,behavior:"smooth"}); };
+      cancelPendingRestore(); window.scrollTo({top:0,behavior:"smooth"}); };
   });
   document.querySelectorAll("[data-del-member]").forEach(function(b){
     b.onclick=function(){
@@ -3706,7 +4166,7 @@ function bindBazar(){
   if(cancel) cancel.onclick=function(){ ui.editingExpenseId=null; render(); };
   document.querySelectorAll("[data-edit-exp]").forEach(function(b){
     b.onclick=function(){ ui.editingExpenseId=b.getAttribute("data-edit-exp"); render();
-      window.scrollTo({top:0,behavior:"smooth"}); };
+      cancelPendingRestore(); window.scrollTo({top:0,behavior:"smooth"}); };
   });
   document.querySelectorAll("[data-del-exp]").forEach(function(b){
     b.onclick=function(){
@@ -4108,9 +4568,9 @@ function viewSettings(){
     +helpHtml("শুধু Admin password দিয়েই edit করা যায়।",
               "Admin (মেস ম্যানেজার) password দিয়েই শুধু edit করা যায়। Member-রা password ছাড়া শুধু দেখতে পারে। Member Panel বা লক থেকে Admin-এ ফিরতে প্রতিবার আবার password দিতে হবে — online login থাকলেও।")
     +'<div class="form-grid">'
-    +'<label class="field"><span>বর্তমান password</span><input type="password" id="curPass" autocomplete="current-password"></label>'
-    +'<label class="field"><span>নতুন password</span><input type="password" id="newPass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর"></label>'
-    +'<label class="field"><span>নতুন password আবার লিখুন</span><input type="password" id="newPass2" autocomplete="new-password"></label>'
+    +'<label class="field"><span>বর্তমান password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="curPass" autocomplete="current-password"></label>'
+    +'<label class="field"><span>নতুন password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="newPass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর"></label>'
+    +'<label class="field"><span>নতুন password আবার লিখুন</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="newPass2" autocomplete="new-password"></label>'
     +"</div>"
     +'<div class="btn-row"><button class="btn primary" id="changePassBtn">password বদলান</button></div></div>';
 
@@ -4142,7 +4602,7 @@ function viewSettings(){
 
   html+='<div class="card"><h2>ডাটা কোথায় থাকে?</h2>'
     +helpHtml("ডাটা এই ডিভাইসে থাকে; login থাকলে online-এও sync হয়।",
-      "ডাটা <strong>এই ফোন/ল্যাপটপে</strong> সেভ থাকে — ইন্টারনেট ছাড়াও অ্যাপ চলবে। Admin login করা থাকলে হিসাব <strong>online-এও sync</strong> হয়, ফলে অন্য ফোন/ল্যাপটপে login করলেই একই হিসাব পাবেন, আর সদস্যরা share code দিয়ে শুধু দেখতে পারবে। Admin password কখনো online পাঠানো হয় না।")
+      "ডাটা <strong>এই ফোন/ল্যাপটপে</strong> সেভ থাকে — একবার online-এ খুললেই এরপর ইন্টারনেট ছাড়াও অ্যাপ খুলবে আর চলবে। Offline-এ করা change ডিভাইসে সেভ থাকে; Admin login করা থাকলে online হলেই তা <strong>নিজে থেকে online-এ sync</strong> হয়ে যায়, ফলে অন্য ফোন/ল্যাপটপে login করলেই একই হিসাব পাবেন, আর সদস্যরা share code দিয়ে শুধু দেখতে পারবে। Admin password কখনো online পাঠানো হয় না।")
     +"</div>";
 
   html+='<div class="card admin-only"><h2>ব্যাকআপ ও ডিভাইস বদল</h2>'
@@ -4211,13 +4671,17 @@ function bindSettings(){
   var backRooms=document.getElementById("backToRooms");
   if(backRooms) backRooms.onclick=goLanding;
   document.getElementById("changePassBtn").onclick=function(){
-    var cur=document.getElementById("curPass").value;
-    var np=document.getElementById("newPass").value;
-    var np2=document.getElementById("newPass2").value;
-    if(np.length<4){ toast("নতুন password কমপক্ষে ৪ অক্ষরের দিন"); return; }
-    if(np!==np2){ toast("নতুন password দুই জায়গায় মেলেনি"); return; }
+    var curInp=document.getElementById("curPass");
+    var newInp=document.getElementById("newPass");
+    var newInp2=document.getElementById("newPass2");
+    if(!pwCheckEnglish(curInp)||!pwCheckEnglish(newInp)||!pwCheckEnglish(newInp2)) return;
+    var cur=curInp.value;
+    var np=newInp.value;
+    var np2=newInp2.value;
+    if(np.length<4){ pwShowMsg(newInp,"নতুন password কমপক্ষে ৪ অক্ষরের দিন — Password English-এ দিন।"); newInp.focus(); return; }
+    if(np!==np2){ pwFail(newInp2,"নতুন password দুই জায়গায় মেলেনি — একই password আবার লিখুন।"); return; }
     (state.adminHash?verifyPassword(cur,state.adminHash):Promise.resolve(true)).then(function(ok){
-      if(!ok){ toast("বর্তমান password ঠিক নয়"); return; }
+      if(!ok){ pwFail(curInp,"ভুল password — বর্তমান password ঠিক নয়, আবার চেষ্টা করুন।"); return; }
       hashPassword(np).then(function(h){
         state.adminHash=h; save(); render(); toast("Admin password বদলানো হয়েছে ✓");
       });
@@ -4321,8 +4785,8 @@ function openWizard(isEdit){
           +helpHtml("⚠ Password ভুলে গেলে ফেরত পাওয়া যাবে না — মনে রাখুন।",
                     "আপনি এই রুমের Admin (মেস ম্যানেজার)। এই password দিয়েই শুধু হিসাব edit করা যাবে; সদস্যরা Member view-তে password ছাড়া শুধু দেখতে পারবে। password ভুলে গেলে ফেরত পাওয়া যাবে না — মনে রাখুন।")
           +'<div class="form-grid">'
-          +'<label class="field"><span>Admin password</span><input type="password" id="wzPass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর" value="'+esc(adminPass)+'"></label>'
-          +'<label class="field"><span>আবার লিখুন (confirm)</span><input type="password" id="wzPass2" autocomplete="new-password" placeholder="একই password আবার" value="'+esc(adminPass2)+'"></label>'
+          +'<label class="field"><span>Admin password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="wzPass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর" value="'+esc(adminPass)+'"></label>'
+          +'<label class="field"><span>আবার লিখুন (confirm)</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="wzPass2" autocomplete="new-password" placeholder="একই password আবার" value="'+esc(adminPass2)+'"></label>'
           +"</div>"
         : "")
       +'<div class="modal-actions">'
@@ -4385,7 +4849,8 @@ function openWizard(isEdit){
     var cancel=document.getElementById("wzCancel");
     function cancelWizard(){
       closeOverlay();
-      if(isCreate){ state=null; navStack=[]; ui.screen="landing"; render(); }
+      if(isCreate){ state=null; navStack=[]; ui.screen="landing"; render();
+        restoreScroll(rememberedScroll(null)||0); }
     }
     if(cancel) cancel.onclick=cancelWizard;
     /* উপরের ✕ আর popup-এর বাইরে tap — দুটোতেই বাতিল, রুম তৈরি হবে না */
@@ -4396,8 +4861,17 @@ function openWizard(isEdit){
       var validMembers=members.filter(function(m){return m.name.trim();});
       if(!validMembers.length){ toast("অন্তত একজন সদস্যের নাম লিখুন"); return; }
       if(isCreate){
-        if(adminPass.length<4){ toast("Admin password কমপক্ষে ৪ অক্ষরের দিন"); return; }
-        if(adminPass!==adminPass2){ toast("Admin password দুই জায়গায় মেলেনি"); return; }
+        var wzP1=document.getElementById("wzPass"), wzP2=document.getElementById("wzPass2");
+        if(!pwCheckEnglish(wzP1)||!pwCheckEnglish(wzP2)){ collect(); return; }
+        adminPass=wzP1.value; adminPass2=wzP2.value;
+        if(adminPass.length<4){
+          pwShowMsg(wzP1,"Admin password কমপক্ষে ৪ অক্ষরের দিন — Password English-এ দিন।");
+          wzP1.focus(); wzP1.scrollIntoView({block:"center"}); return;
+        }
+        if(adminPass!==adminPass2){
+          pwFail(wzP2,"Admin password দুই জায়গায় মেলেনি — একই password আবার লিখুন।");
+          wzP2.scrollIntoView({block:"center"}); return;
+        }
       }
       state.messName=name||"আমার মেস";
       state.mealsPerDay=mealsPerDay;
@@ -4423,7 +4897,7 @@ function openWizard(isEdit){
           resetNavToLanding();
         }else pushNav();
         save(); closeOverlay(); ui.tab="dashboard"; ui.sheetMemberId=null;
-        ui.month=curMonthKey(); ui.mealDate=todayStr(); render(); window.scrollTo(0,0);
+        ui.month=curMonthKey(); ui.mealDate=todayStr(); render(); scrollToTop();
         toast(isCreate?"মেস রুম তৈরি হয়েছে ✓ এখন মিল আর বাজার খরচ যোগ করুন":"সেটআপ বদলানো হয়েছে ✓");
       }
       if(isCreate) hashPassword(adminPass).then(finish); else finish(null);
@@ -4434,6 +4908,20 @@ function openWizard(isEdit){
 
 /* ---------------- demo data ---------------- */
 function loadDemo(){
+  /* demo একটাই থাকবে — আগে তৈরি demo থাকলে নতুন আরেকটা না বানিয়ে
+     ওই একটাই খুলবে (একাধিক থাকলে তালিকার প্রথমটাই canonical) */
+  var existing=null;
+  db.rooms.forEach(function(r){ if(!existing && r.isDemo) existing=r; });
+  if(existing){
+    state=existing;
+    adminUnlockedRoomId=existing.id;
+    ui.roomId=existing.id; ui.role="admin"; ui.screen="room"; ui.sheetMemberId=null;
+    ui.month=curMonthKey(); ui.mealDate=todayStr(); ui.tab="dashboard";
+    resetNavToLanding();
+    save(); render(); scrollToTop();
+    toast("ডেমো রুম চালু হয়েছে — ঘুরে দেখুন");
+    return;
+  }
   var s=blankState();
   s.setupDone=true; s.isDemo=true; s.messName="ডেমো মেস (নমুনা)";
   s.mealsPerDay=3; s.mealSlotNames=DEFAULT_SLOTS[3].slice();
@@ -4466,7 +4954,7 @@ function loadDemo(){
   ui.roomId=s.id; ui.role="admin"; ui.screen="room"; ui.sheetMemberId=null;
   ui.month=key; ui.mealDate=todayStr(); ui.tab="dashboard";
   resetNavToLanding();
-  save(); render(); window.scrollTo(0,0);
+  save(); render(); scrollToTop();
   toast("ডেমো রুম চালু হয়েছে — ঘুরে দেখুন");
 }
 
@@ -4577,25 +5065,43 @@ var sb=null, sbUser=null, lastAuthUserId=null;
 var authPending=false; /* এক click-এ একটাই auth request — double click/Enter-এ দ্বিতীয়টা যাবে না */
 var syncState="local"; /* local | syncing | online | offline | error */
 var syncing=false, syncQueued=false, syncTimer=null, syncRetryAfter=0, lastPullAt=0;
+var syncWasOffline=false; /* offline থেকে ফিরে sync হলে একবার জানানো হবে */
 
+/* offline-এ করা change ডিভাইসে (localStorage) সঙ্গে সঙ্গে সেভ হয় আর
+   dirty হিসেবে চিহ্নিত থাকে — reload করলেও হারায় না। Online Admin
+   Login থাকলে net ফিরলেই ('online' event / focus / periodic retry)
+   pending change নিজে থেকে Supabase-এ উঠে যায়, কিছু চাপতে হয় না। */
+function hasPendingChanges(){
+  if(db.pendingDeletes && db.pendingDeletes.length) return true;
+  return db.rooms.some(function(r){
+    return isUploadable(r) && !r._conflict && (r.dirty || (sbUser && !r.cloudId));
+  });
+}
 function syncStatusText(){
   if(!storageOK) return "⚠ এই ব্রাউজারে সেভ হচ্ছে না — ব্যাকআপ নিন";
+  if(!navigator.onLine) return sbUser
+    ? "⚠ অফলাইন · ডিভাইসে সেভ আছে — online হলেই নিজে থেকে sync হবে"
+    : "⚠ অফলাইন · ডিভাইসে সেভ আছে (online sync-এর জন্য Admin login করুন)";
   if(!sbUser) return "✓ ডাটা এই ডিভাইসে সেভ আছে (online sync-এর জন্য Admin login করুন)";
   if(syncState==="syncing") return "☁ Sync হচ্ছে…";
-  if(syncState==="offline") return "⚠ Offline — local-এ সেভ আছে, net এলে নিজে থেকে sync হবে";
-  if(syncState==="error") return "⚠ Sync হয়নি — local-এ সেভ আছে, আবার চেষ্টা হবে";
-  if(needsSync()) return "☁ Sync বাকি আছে…";
+  if(syncState==="offline") return "⚠ অফলাইন · ডিভাইসে সেভ আছে — online হলেই নিজে থেকে sync হবে";
+  if(syncState==="error") return "⚠ Sync হয়নি — ডিভাইসে সেভ আছে, আবার নিজে থেকে চেষ্টা হবে";
+  if(needsSync()) return "☁ Sync বাকি আছে — নিজে থেকে online-এ যাবে…";
   return "☁ Online ✓ সব সেভ হয়েছে ("+(sbUser.email||"Admin login")+")";
 }
 function updateSyncBadge(){
-  var b=document.getElementById("savedBadge"); if(!b) return;
-  if(!storageOK){ b.textContent="⚠ সেভ হচ্ছে না — ব্যাকআপ নিন"; return; }
-  if(!sbUser){ b.textContent="✓ ডাটা এই ডিভাইসে সেভ আছে"; return; }
-  if(syncState==="syncing") b.textContent="☁ Sync হচ্ছে…";
-  else if(syncState==="offline") b.textContent="⚠ Offline — local-এ সেভ আছে";
-  else if(syncState==="error") b.textContent="⚠ Sync বাকি — local-এ সেভ আছে";
-  else if(needsSync()) b.textContent="☁ Sync বাকি আছে…";
-  else b.textContent="☁ Online ✓ সেভ হয়েছে";
+  var b=document.getElementById("savedBadge");
+  if(b){
+    if(!storageOK) b.textContent="⚠ সেভ হচ্ছে না — ব্যাকআপ নিন";
+    else if(!navigator.onLine) b.textContent="⚠ অফলাইন · ডিভাইসে সেভ আছে";
+    else if(!sbUser) b.textContent="✓ ডাটা এই ডিভাইসে সেভ আছে";
+    else if(syncState==="syncing") b.textContent="☁ Sync হচ্ছে…";
+    else if(syncState==="offline") b.textContent="⚠ অফলাইন · ডিভাইসে সেভ আছে";
+    else if(syncState==="error") b.textContent="⚠ Sync বাকি — ডিভাইসে সেভ আছে";
+    else if(needsSync()) b.textContent="☁ Sync বাকি আছে…";
+    else b.textContent="☁ Online ✓ সেভ হয়েছে";
+  }
+  try{ updateSideSync(); }catch(e){}
 }
 function setSyncState(s){ syncState=s; updateSyncBadge(); }
 
@@ -4643,7 +5149,16 @@ function queueCloudDelete(room){
   if(db.pendingDeletes.indexOf(room.cloudId)<0) db.pendingDeletes.push(room.cloudId);
 }
 function scheduleCloudSync(){
-  if(!sb || !sbUser || !needsSync()) return;
+  if(!sbUser || !needsSync()){ updateSyncBadge(); return; }
+  if(!navigator.onLine){
+    /* offline-এ change ডিভাইসেই সেভ থাকবে; net ফিরলে 'online' event
+       আর periodic retry নিজে থেকে sync চালু করবে — এখানে বারবার
+       ব্যর্থ চেষ্টা করে ব্যাটারি/ডাটা নষ্ট করা হবে না */
+    syncWasOffline=true;
+    setSyncState("offline");
+    return;
+  }
+  if(!sb){ ensureSupabaseLibrary(); return; }
   clearTimeout(syncTimer);
   var wait=Math.max(1500, syncRetryAfter-Date.now());
   syncTimer=setTimeout(function(){ syncNow(false,false); },wait);
@@ -4845,15 +5360,23 @@ function pushRoomCloud(room){
     });
 }
 function syncNow(manual,pullFirst){
-  if(!sb){ if(manual) toast("Online library লোড হয়নি — net দেখে পেজটা আবার খুলুন"); return Promise.resolve(); }
+  if(!sb){
+    /* offline খোলার সময় CDN library cache-এ না থাকলে, online হলেই
+       নিজে থেকে আবার লোড করে pending sync চালু হবে */
+    if(navigator.onLine) ensureSupabaseLibrary();
+    if(manual) toast("Online library লোড হয়নি — net দেখে আবার চেষ্টা করুন");
+    return Promise.resolve();
+  }
   if(!sbUser){ if(manual) toast("আগে Admin login করুন (landing page-এ)"); return Promise.resolve(); }
   if(syncing){ syncQueued=true; return Promise.resolve(); }
   if(!navigator.onLine){
+    syncWasOffline=true;
     setSyncState("offline");
-    if(manual) toast("Net নেই — local-এ সেভ আছে, net এলে sync হবে");
+    if(manual) toast("অফলাইন · ডিভাইসে সেভ আছে — online হলেই sync হবে");
     return Promise.resolve();
   }
   if(manual) db.rooms.forEach(function(r){ if(r._conflict && r._conflictRow) showSyncConflict(r,r._conflictRow); });
+  var hadPendingAtStart=hasPendingChanges();
   syncing=true; setSyncState("syncing");
   var chain=Promise.resolve();
   if(pullFirst) chain=chain.then(pullOwnRooms);
@@ -4877,15 +5400,22 @@ function syncNow(manual,pullFirst){
     setSyncState(needsSync()?"error":"online");
     save(); refreshUiAfterSync();
     if(manual && !needsSync()) toast("Online sync হয়েছে ✓");
+    else if(!manual && syncWasOffline && hadPendingAtStart && !needsSync())
+      toast("☁ Online ✓ offline-এর change sync হয়ে গেছে");
+    if(!needsSync()) syncWasOffline=false;
     if(syncQueued){ syncQueued=false; scheduleCloudSync(); }
+    else if(needsSync()) scheduleCloudSync();
   }).catch(function(err){
     syncing=false; syncRetryAfter=Date.now()+20000;
     setSyncState(navigator.onLine?"error":"offline");
     save(); updateSyncBadge();
     if(manual) toast(navigator.onLine
-      ? "Sync হয়নি — local-এ সেভ আছে, একটু পরে আবার চেষ্টা করুন"
-      : "Net নেই — local-এ সেভ আছে, net এলে sync হবে");
-    if(syncQueued){ syncQueued=false; scheduleCloudSync(); }
+      ? "Sync হয়নি — ডিভাইসে সেভ আছে, একটু পরে নিজে থেকে আবার চেষ্টা হবে"
+      : "অফলাইন · ডিভাইসে সেভ আছে — online হলেই sync হবে");
+    /* ব্যর্থ হলেও pending change হারাবে না: ২০ সেকেন্ড পর নিজে থেকে
+       আবার চেষ্টা হবে, তারপরও periodic retry চলতেই থাকবে */
+    syncQueued=false;
+    if(needsSync() && navigator.onLine) scheduleCloudSync();
   });
 }
 function copyText(text,okMsg){
@@ -4969,8 +5499,8 @@ function onlineFormHtml(){
     +'<svg class="g-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>'
     +"Login with Google</button></div>"
     +'<div class="auth-divider" aria-hidden="true">অথবা email দিয়ে</div>'
-    +'<label class="field"><span>Email address</span><input type="email" id="sbEmail" autocomplete="email" placeholder="you@example.com"></label>'
-    +'<label class="field"><span>Password</span><input type="password" id="sbPass" autocomplete="current-password" placeholder="কমপক্ষে ৬ অক্ষর"></label>'
+    +'<label class="field"><span>Email address</span><input type="email" lang="en" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="sbEmail" autocomplete="email" placeholder="you@example.com"></label>'
+    +'<label class="field"><span>Password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="sbPass" autocomplete="current-password" placeholder="কমপক্ষে ৬ অক্ষর"></label>'
     +'<div class="panel-actions">'
     +'<button class="btn primary login-main" id="sbLoginBtn">Login করুন</button>'
     +'<button class="btn signup-btn" id="sbSignupBtn">নতুন account বানান (Sign Up)</button>'
@@ -5002,7 +5532,7 @@ function offlineCardHtml(){
               +(sbUser?"Online login আছে, তাই নতুন রুমটা online-এও sync হবে।"
                       :"ডাটা এই ডিভাইসেই থাকবে; পরে Online login করলে এই রুমও sync হয়ে যাবে।"))
     +'<ul class="offline-points">'
-    +'<li><span class="point-icon pi-bolt" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6Z" fill="#ffd21f"/></svg></span>ইন্টারনেট ছাড়াই চলবে।</li>'
+    +'<li><span class="point-icon pi-bolt" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6Z" fill="#ffd21f"/></svg></span>একবার online খুললেই offline-এও খুলবে ও চলবে।</li>'
     +'<li><span class="point-icon pi-db" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3" fill="#7dd3fc"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5c0 1.7-3.6 3-8 3S4 6.7 4 5Z" fill="#38bdf8"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="#e0f2fe" stroke-width="1.8"/></svg></span>ডাটা এই ফোন/ল্যাপটপেই সেভ থাকবে।</li>'
     +'<li><span class="point-icon pi-clock" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="#fbbf24" stroke-width="2.6"/><path d="M12 7v5l3.5 2" fill="none" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/></svg></span>'
     +(sbUser?"Login আছে — নতুন রুম online-এও sync হবে।":"পরে যেকোনো সময় Online login করা যাবে।")+"</li>"
@@ -5123,10 +5653,12 @@ function handleOAuthReturnError(){
 function sbAuth(isSignup){
   if(authPending) return; /* চলমান request শেষ না হলে দ্বিতীয় click/Enter-এ আরেকটা যাবে না */
   var email=(document.getElementById("sbEmail").value||"").trim();
-  var pass=document.getElementById("sbPass").value||"";
+  var passInp=document.getElementById("sbPass");
+  if(!pwCheckEnglish(passInp)) return;
+  var pass=passInp.value||"";
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast("ঠিক email লিখুন"); return; }
-  if(isSignup && pass.length<6){ toast("Password কমপক্ষে ৬ অক্ষরের দিন"); return; }
-  if(!pass){ toast("Password লিখুন"); return; }
+  if(isSignup && pass.length<6){ pwShowMsg(passInp,"Password কমপক্ষে ৬ অক্ষরের দিন — Password English-এ দিন।"); passInp.focus(); return; }
+  if(!pass){ pwShowMsg(passInp,"Password লিখুন — Password English-এ দিন।"); passInp.focus(); return; }
   if(!sb){ toast("Online library লোড হয়নি — net দেখে পেজটা আবার খুলুন"); return; }
   var btn=document.getElementById(isSignup?"sbSignupBtn":"sbLoginBtn");
   var other=document.getElementById(isSignup?"sbLoginBtn":"sbSignupBtn");
@@ -5144,7 +5676,15 @@ function sbAuth(isSignup){
     : sb.auth.signInWithPassword({email:email,password:pass});
   req.then(function(res){
     done();
-    if(res.error){ showAuthMsg(authErrorBn(res.error,isSignup)); return; }
+    if(res.error){
+      /* ভুল password হলে এই login form-এর জায়গাতেই থাকবে — অন্য
+         page-এ যাবে না, password ঘরের নিচেই ভুল দেখাবে */
+      var ec=String((res.error&&res.error.code)||"");
+      var em=String((res.error&&res.error.message)||"");
+      if(ec==="invalid_credentials" || /invalid login credentials/i.test(em))
+        pwFail(passInp,"ভুল password — আবার চেষ্টা করুন। Password English-এ দিন।");
+      showAuthMsg(authErrorBn(res.error,isSignup)); return;
+    }
     if(isSignup && !(res.data&&res.data.session)){
       var u=res.data&&res.data.user;
       if(u && Array.isArray(u.identities) && u.identities.length===0){
@@ -5285,14 +5825,24 @@ function refreshShareRoom(room,notify){
   });
 }
 
-/* ---------- init / auto refresh ---------- */
+/* ---------- init / auto refresh + offline-first ---------- */
+var supabaseInitDone=false, supabaseLibLoading=false;
 function initSupabase(){
   handleOAuthReturnError();
-  if(window.supabase && window.supabase.createClient){
+  if(window.supabase && window.supabase.createClient && !sb){
     try{ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY); }
     catch(e){ sb=null; }
   }
   if(!sb){ updateSyncBadge(); return; }
+  if(supabaseInitDone){
+    /* library পরে লোড হলে session ধরে pending sync চালু করো */
+    sb.auth.getSession().then(function(res){
+      var user=res&&res.data&&res.data.session?res.data.session.user:null;
+      if(user){ sbUser=user; lastAuthUserId=user.id; syncNow(false,true).then(refreshUiAfterSync); }
+    }).catch(function(){});
+    return;
+  }
+  supabaseInitDone=true;
   sb.auth.onAuthStateChange(function(event,session){
     var user=session?session.user:null;
     if(user && user.id!==lastAuthUserId){
@@ -5313,21 +5863,128 @@ function initSupabase(){
       refreshUiAfterSync();
     }
   }).catch(function(){});
+}
+/* offline খোলার সময় Supabase library cache-এ না থাকলে app local
+   ডাটাতেই চলবে; online হলেই library আবার লোড হয়ে pending change
+   নিজে থেকে sync হবে — পেজ reload করতে হবে না। */
+function ensureSupabaseLibrary(){
+  if(sb || supabaseLibLoading || !navigator.onLine) return;
+  if(window.supabase && window.supabase.createClient){ initSupabase(); return; }
+  supabaseLibLoading=true;
+  var s=document.createElement("script");
+  s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
+  s.integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p";
+  s.crossOrigin="anonymous";
+  s.onload=function(){ supabaseLibLoading=false; initSupabase(); };
+  s.onerror=function(){ supabaseLibLoading=false; updateSyncBadge(); };
+  document.head.appendChild(s);
+}
+/* ---------- service worker: একবার online খুললে offline-এও খুলবে ----------
+   sw.js file-টা index.html-এর পাশেই থাকতে হবে (Netlify/GitHub/APK-তে
+   একই folder-এ; এই artifact-এ তার source আছে assets/sw.js-এ)।
+   Guard: শুধু https / localhost-এ, iframe-এর ভিতরে নয় (Muse-এর
+   static sandbox), file:// থেকে নয়। sw.js না থাকলে (404) বা কোনো
+   error হলেও চুপচাপ বাদ — app আগের মতোই online/local চলবে। */
+var swRegistration=null;
+function registerServiceWorker(){
+  try{
+    if(!("serviceWorker" in navigator)) return;
+    var host=window.location.hostname||"";
+    var secure=window.location.protocol==="https:" ||
+      host==="localhost" || host==="127.0.0.1" || host==="[::1]";
+    if(!secure) return;
+    var inIframe=false;
+    try{ inIframe=(window.self!==window.top); }catch(e){ inIframe=true; }
+    if(inIframe) return;
+    navigator.serviceWorker.register("sw.js").then(function(reg){
+      swRegistration=reg;
+      /* নতুন version এলে সঙ্গে সঙ্গে চালু করে দাও; চলমান পেজটা
+         reload করা হবে না — পরের খোলায় নতুনটাই আসবে, ডাটা local-এই */
+      if(reg.waiting) reg.waiting.postMessage({type:"SKIP_WAITING"});
+      reg.addEventListener("updatefound",function(){
+        var worker=reg.installing;
+        if(!worker) return;
+        worker.addEventListener("statechange",function(){
+          if(worker.state==="installed" && navigator.serviceWorker.controller)
+            toast("অ্যাপের নতুন version তৈরি — পরেরবার খুললেই পাবেন");
+        });
+      });
+    }).catch(function(){ /* sw.js নেই — offline open ছাড়াই app চলবে */ });
+  }catch(e){ /* কোনোভাবেই app ভাঙবে না */ }
+}
+/* SW না থাকলেও (যেমন শুধু index.html তোলা হয়েছে) online অবস্থায়
+   app shell cache-এ তুলে রাখো — পরে sw.js বসলে প্রথম খোলাতেই
+   cache তৈরি পাবে। Cache API না থাকলে চুপচাপ বাদ। */
+function warmAppShellCache(){
+  try{
+    if(!("caches" in window) || !navigator.onLine) return;
+    if(window.location.protocol!=="https:" &&
+       window.location.hostname!=="localhost" &&
+       window.location.hostname!=="127.0.0.1") return;
+    caches.open("mess-runtime-v1").then(function(cache){
+      [
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js",
+        "https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Caveat:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap"
+      ].forEach(function(url){
+        cache.match(url).then(function(hit){
+          if(!hit) cache.add(url).catch(function(){});
+        }).catch(function(){});
+      });
+    }).catch(function(){});
+  }catch(e){}
+}
+/* online/offline/focus/periodic — Supabase library থাকুক বা না থাকুক,
+   এই listener-গুলো সবসময় বসবে, যাতে offline pill ঠিক দেখায় আর
+   net ফিরলেই pending change নিজে থেকে online-এ চলে যায়। */
+var offlineSyncInitDone=false;
+function initOfflineSync(){
+  if(offlineSyncInitDone) return;
+  offlineSyncInitDone=true;
+  if(!navigator.onLine) syncWasOffline=true;
   window.addEventListener("online",function(){
-    if(sbUser) syncNow(false,true);
+    updateSyncBadge();
+    if(swRegistration) swRegistration.update().catch(function(){});
+    warmAppShellCache();
+    if(!sb){ ensureSupabaseLibrary(); }
+    else if(sbUser){
+      if(hasPendingChanges()) toast("Online হয়েছে — offline-এর change sync হচ্ছে…");
+      syncNow(false,true);
+    }
     if(state && state.shareView) refreshShareRoom(state,false);
   });
   window.addEventListener("offline",function(){
-    if(sbUser) setSyncState("offline");
+    syncWasOffline=true;
+    setSyncState("offline");
+    toast("⚠ অফলাইন · change ডিভাইসে সেভ থাকবে, online হলেই sync হবে");
   });
   function onReturn(){
-    if(document.visibilityState && document.visibilityState!=="visible") return;
+    if(document.visibilityState && document.visibilityState!=="visible"){
+      save(); /* app পেছনে গেলেও শেষ change ডিভাইসে সেভ নিশ্চিত */
+      return;
+    }
+    updateSyncBadge();
+    if(!navigator.onLine) return;
+    if(!sb){ ensureSupabaseLibrary(); return; }
     if(sbUser && Date.now()-lastPullAt>15000) syncNow(false,true);
     else if(sbUser && needsSync()) scheduleCloudSync();
     if(state && state.shareView && ui.screen==="room") refreshShareRoom(state,false);
   }
   window.addEventListener("focus",onReturn);
   document.addEventListener("visibilitychange",onReturn);
+  /* পেজ বন্ধ/reload-এর আগেও শেষ অবস্থা ডিভাইসে লিখে রাখো */
+  window.addEventListener("pagehide",function(){ try{ save(); }catch(e){} });
+  /* periodic retry: 'online' event কোনো WebView-তে মিস হলেও pending
+     change আটকে থাকবে না; pill-এর অবস্থাও হালনাগাদ থাকবে */
+  setInterval(function(){
+    updateSyncBadge();
+    if(!navigator.onLine || document.visibilityState==="hidden") return;
+    if(!sb){ if(sbUser || hasPendingChanges()) ensureSupabaseLibrary(); return; }
+    if(sbUser && needsSync() && !syncing && Date.now()>=syncRetryAfter)
+      syncNow(false,false);
+  },30000);
+  registerServiceWorker();
+  warmAppShellCache();
+  updateSyncBadge();
 }
 
 /* ---------------- init ---------------- */
@@ -5336,7 +5993,7 @@ document.getElementById("tabsGrid").addEventListener("click",function(e){
   if(!(b.getAttribute("data-tab")===ui.tab && !ui.sheetMemberId)) pushNav();
   ui.tab=b.getAttribute("data-tab"); ui.sheetMemberId=null;
   ui.editingExpenseId=null; ui.editingDepositId=null; ui.editingMemberId=null;
-  render(); window.scrollTo(0,0);
+  render(); scrollToTop();
 });
 document.getElementById("view").addEventListener("click",function(e){
   /* সদস্যের পুরো বার clickable — কিন্তু − / + / মাঝের সংখ্যা আর সম্পাদনা/মুছুন
@@ -5347,14 +6004,14 @@ document.getElementById("view").addEventListener("click",function(e){
     var btn=e.target.closest("button");
     if(btn && !btn.classList.contains("name-link")) return;
     pushNav(); ui.sheetMemberId=row.getAttribute("data-sheet-row"); render();
-    window.scrollTo({top:0}); return;
+    scrollToTop(); return;
   }
   var sm=e.target.closest("[data-sheet-member]");
   if(sm){ pushNav(); ui.sheetMemberId=sm.getAttribute("data-sheet-member"); render();
-    window.scrollTo({top:0}); return; }
+    scrollToTop(); return; }
   var g=e.target.closest("[data-goto]"); if(!g) return;
   if(!(g.getAttribute("data-goto")===ui.tab && !ui.sheetMemberId)) pushNav();
-  ui.tab=g.getAttribute("data-goto"); ui.sheetMemberId=null; render(); window.scrollTo(0,0);
+  ui.tab=g.getAttribute("data-goto"); ui.sheetMemberId=null; render(); scrollToTop();
 });
 document.getElementById("backBtn").onclick=function(){ requestBack(); };
 document.getElementById("homeBtn").onclick=function(){ goLanding(); };
@@ -5379,6 +6036,7 @@ try{
 }catch(e){}
 render();
 window.scrollTo(0,0);
+initOfflineSync(); /* offline open (SW) + online হলেই auto-sync */
 initSupabase();
 </script>
 </body>
