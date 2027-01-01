@@ -2010,6 +2010,34 @@ button.modal-close:focus{
 button.modal-close:not(:disabled):hover{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
 button.modal-close:not(:disabled):active{background:linear-gradient(135deg,#e11d48,#9f1239);color:#fff}
 button.modal-close:focus-visible{outline:3px solid rgba(225,29,72,.55);outline-offset:2px}
+
+/* ---------- pull-to-refresh: শুধু Android app (APK WebView) ----------
+   এই CSS একা কিছু করে না — indicator element আর touch listener
+   JS-এ শুধু তখনই তৈরি হয় যখন userAgent-এ MessManagementApp থাকে।
+   Website/browser-এ element-ই থাকে না, তাই সেখানে কোনো আচরণও নেই। */
+html.ptr-app,body.ptr-app{overscroll-behavior-y:none}
+.ptr-indicator{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));
+  z-index:80;display:flex;align-items:center;gap:9px;pointer-events:none;
+  max-width:92vw;padding:9px 16px 9px 12px;border-radius:999px;
+  background:var(--surface);color:var(--ink);border:1.5px solid var(--line);
+  box-shadow:0 10px 28px rgba(10,40,25,.22);font-weight:800;font-size:.95rem;
+  line-height:1.3;white-space:nowrap;opacity:0;
+  transform:translate(-50%,-150%);will-change:transform,opacity}
+.ptr-indicator.ptr-settling{transition:transform .28s ease,opacity .28s ease,
+  background-color .18s ease,color .18s ease,border-color .18s ease}
+.ptr-indicator.ptr-ready{background:var(--brand);border-color:var(--brand);color:#fff}
+.ptr-icon{flex:none;width:22px;height:22px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-size:1rem;font-weight:900;line-height:1}
+.ptr-icon::before{content:"↓"}
+.ptr-indicator.ptr-refreshing .ptr-icon{border:3px solid var(--brand-soft);
+  border-top-color:var(--brand);animation:ptrSpin .75s linear infinite}
+.ptr-indicator.ptr-refreshing .ptr-icon::before{content:""}
+@keyframes ptrSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .ptr-indicator.ptr-settling{transition:none}
+  .ptr-indicator.ptr-refreshing .ptr-icon{animation-duration:1.6s}
+}
+@media print{.ptr-indicator{display:none!important}}
 </style>
 </head>
 <body>
@@ -2424,13 +2452,124 @@ var state = null; /* বর্তমানে খোলা room; landing-এ nul
 var ui = { screen:"landing", roomId:null, role:null, sheetMemberId:null,
            tab:"dashboard", month:curMonthKey(), mealDate:todayStr(),
            editingExpenseId:null, editingDepositId:null, editingMemberId:null };
-/* Admin unlock শুধু এই session-এর memory-তে থাকে — reload, রুম থেকে বেরোনো,
-   Member Panel বা লক করলেই মুছে যায়। Online (Supabase) login শুধু sync-এর
-   পরিচয়, তা দিয়ে রুমের Admin password কখনো bypass হয় না। */
+/* Admin login এই device/browser (app-সহ)-এ থেকে যায়: একবার password দিয়ে
+   ঢুকলে, password বদল না হওয়া পর্যন্ত browser/app আবার খুললেই সরাসরি
+   ওই রুমের Admin Panel আসবে — আবার password চাইবে না। অন্য device থেকে
+   password বদলালে (sync-এ নতুন hash এলে) এই device-এর login বাতিল হয়ে
+   আবার password চাইবে। লক, Member Panel-এ যাওয়া বা logout করলেও login
+   মুছে যায়, তখন আবার password লাগবে। Token-এ আসল password কখনো থাকে
+   না — শুধু বর্তমান password hash-এর fingerprint থাকে, যাতে hash বদলালেই
+   ধরা পড়ে। Online (Supabase) login শুধু sync-এর পরিচয়, তা দিয়ে রুমের
+   Admin password কখনো bypass হয় না। */
 var adminUnlockedRoomId=null;
 function clearAdminUnlock(){ adminUnlockedRoomId=null; }
 function isAdmin(){
   return ui.role==="admin" && !!state && adminUnlockedRoomId===state.id;
+}
+var ADMIN_UNLOCK_KEY="mess-admin-unlock-v1";
+var LAST_ADMIN_KEY="mess-last-admin-v1";
+var adminTokenStorageOK=true;
+function adminHashFingerprint(hash){
+  var h1=0xdeadbeef, h2=0x41c6ce57, str="mess-admin-unlock:"+String(hash||"");
+  for(var round=0;round<64;round++){
+    for(var i=0;i<str.length;i++){
+      var ch=str.charCodeAt(i);
+      h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677);
+    }
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  }
+  return (h2>>>0).toString(16)+"-"+(h1>>>0).toString(16);
+}
+function readAdminTokens(){
+  try{
+    var raw=localStorage.getItem(ADMIN_UNLOCK_KEY);
+    var obj=raw?JSON.parse(raw):null;
+    return (obj && typeof obj==="object" && !Array.isArray(obj))?obj:{};
+  }catch(e){ adminTokenStorageOK=false; return {}; }
+}
+function writeAdminTokens(tokens){
+  try{ localStorage.setItem(ADMIN_UNLOCK_KEY,JSON.stringify(tokens)); adminTokenStorageOK=true; return true; }
+  catch(e){ adminTokenStorageOK=false; return false; }
+}
+function persistAdminUnlock(room){
+  if(!room || room.shareView || room.isDemo || !room.adminHash) return false;
+  var tokens=readAdminTokens();
+  tokens[room.id]=adminHashFingerprint(room.adminHash);
+  return writeAdminTokens(tokens);
+}
+function hasPersistedAdminUnlock(room){
+  if(!room || room.shareView || room.isDemo || !room.adminHash) return false;
+  return readAdminTokens()[room.id]===adminHashFingerprint(room.adminHash);
+}
+function clearPersistedAdminUnlock(roomId){
+  if(!roomId) return;
+  var tokens=readAdminTokens();
+  if(roomId in tokens){ delete tokens[roomId]; writeAdminTokens(tokens); }
+  if(lastAdminScreen && lastAdminScreen.roomId===roomId) forgetLastAdminScreen();
+}
+function clearAllPersistedAdminUnlocks(){
+  writeAdminTokens({});
+  forgetLastAdminScreen();
+}
+/* শেষবার কোন রুমের Admin Panel-এর কোন tab-এ ছিলেন — browser/app আবার
+   খুললে সরাসরি সেখানেই ফেরার জন্য। Admin Panel ছেড়ে landing/Member/
+   অন্য পেজে গেলে এটা মুছে যায় (password-change gate-এ গেলে থাকে, যাতে
+   আবার খুললেও password-এর জায়গাতেই আসে)। */
+var lastAdminScreen=null;
+try{
+  var lastRaw=localStorage.getItem(LAST_ADMIN_KEY);
+  var lastObj=lastRaw?JSON.parse(lastRaw):null;
+  if(lastObj && typeof lastObj.roomId==="string" && lastObj.roomId)
+    lastAdminScreen={roomId:lastObj.roomId,
+      tab:(typeof lastObj.tab==="string" && lastObj.tab)?lastObj.tab:"dashboard"};
+}catch(e){ adminTokenStorageOK=false; }
+function rememberLastAdminScreen(){
+  if(ui.screen==="room" && isAdmin() && state && !state.isDemo && !state.shareView && state.adminHash){
+    var tab=ui.tab||"dashboard";
+    if(!lastAdminScreen || lastAdminScreen.roomId!==state.id || lastAdminScreen.tab!==tab){
+      lastAdminScreen={roomId:state.id,tab:tab};
+      try{ localStorage.setItem(LAST_ADMIN_KEY,JSON.stringify(lastAdminScreen)); }
+      catch(e){ adminTokenStorageOK=false; }
+    }
+    return;
+  }
+  /* password বদলে gate-এ আটকে থাকলে শেষ Admin রুমটা মনে থাকে */
+  if(ui.screen==="gate" && lastAdminScreen && lastAdminScreen.roomId===ui.roomId) return;
+  forgetLastAdminScreen();
+}
+function forgetLastAdminScreen(){
+  if(!lastAdminScreen) return;
+  lastAdminScreen=null;
+  try{ localStorage.removeItem(LAST_ADMIN_KEY); }catch(e){}
+}
+/* অন্য device থেকে password বদলে sync-এ নতুন hash এলে এই device-এর
+   পুরোনো Admin login আর চলবে না: token বাতিল, সরাসরি password-এর
+   জায়গায় (gate) ফিরে নতুন password চাইবে। */
+function adminPasswordChangedElsewhere(){
+  return ui.screen==="room" && ui.role==="admin" && !!state
+    && !state.isDemo && !state.shareView && !!state.adminHash
+    && adminTokenStorageOK && !hasPersistedAdminUnlock(state);
+}
+function bounceToGateForNewPassword(){
+  clearPersistedAdminUnlock(state.id);
+  /* শেষ Admin রুমটা মনে থাকবে — browser আবার খুললেও এই gate-ই আসবে */
+  lastAdminScreen={roomId:state.id,tab:ui.tab||"dashboard"};
+  try{ localStorage.setItem(LAST_ADMIN_KEY,JSON.stringify(lastAdminScreen)); }catch(e){}
+  clearAdminUnlock();
+  var ov=document.getElementById("overlayRoot");
+  if(ov) ov.innerHTML="";
+  navStack=[{screen:"room",roomId:ui.roomId,role:"member",
+             tab:ui.tab,sheetMemberId:null,openPanel:false,
+             scrollY:window.scrollY||0}];
+  ui.role=null; ui.sheetMemberId=null; ui.screen="gate";
+  toast("Admin password বদলানো হয়েছে — নতুন password দিয়ে আবার ঢুকুন");
+}
+function enforcePersistedAdmin(){
+  if(!adminPasswordChangedElsewhere()) return false;
+  bounceToGateForNewPassword();
+  render(); scrollToTop();
+  return true;
 }
 
 /* ---------------- এক step করে পিছনে যাওয়া (back navigation) ----------------
@@ -2543,7 +2682,7 @@ function resetNavToLanding(){
 function applyNav(snap){
   ui.editingExpenseId=null; ui.editingDepositId=null; ui.editingMemberId=null;
   if(!snap || snap.screen==="landing"){
-    clearAdminUnlock();
+    clearAdminUnlock(); /* device-এর Admin login থাকে — রুম খুললেই সরাসরি ঢুকবে */
     state=null; ui.screen="landing"; ui.role=null; ui.roomId=null; ui.sheetMemberId=null;
     navStack=[]; render();
     /* landing-এর যেখান থেকে রুমে ঢুকেছিলেন, ঠিক সেখানেই ফিরুন */
@@ -2560,8 +2699,13 @@ function applyNav(snap){
   }
   state=room; ui.roomId=room.id; ui.screen=snap.screen;
   if(snap.screen==="gate") clearAdminUnlock();
-  /* back দিয়ে Admin পেজে ফেরা যাবে শুধু unlock এখনো চালু থাকলে;
-     Member/লক/বেরোনোর পর পুরোনো Admin snapshot থাকলেও Member view-ই ফিরবে */
+  /* back দিয়ে Admin পেজে ফেরা যাবে unlock চালু থাকলে, অথবা এই
+     device-এর Admin login এখনো বৈধ থাকলে (password বদলায়নি);
+     Member/লক/logout/password বদলের পর পুরোনো Admin snapshot
+     থাকলেও Member view-ই ফিরবে, Admin নয় */
+  if(snap.screen==="room" && snap.role==="admin"
+     && adminUnlockedRoomId!==room.id && hasPersistedAdminUnlock(room))
+    adminUnlockedRoomId=room.id;
   ui.role=(snap.screen==="gate")?null
     :(snap.role==="admin" && adminUnlockedRoomId!==room.id)?"member":snap.role;
   ui.tab=snap.tab||"dashboard";
@@ -2945,6 +3089,10 @@ function render(){
     window.scrollTo(keepX,keepY);
 }
 function renderView(){
+  /* sync-এ অন্য device-এর নতুন password hash এসে থাকলে Admin পেজ আর
+     দেখানো হবে না — সরাসরি gate-এ নতুন password চাইবে */
+  if(adminPasswordChangedElsewhere()) bounceToGateForNewPassword();
+  rememberLastAdminScreen();
   document.body.classList.toggle("member-view", ui.screen==="room" && !isAdmin());
   document.body.classList.toggle("landing-mode", ui.screen==="landing");
   document.body.classList.toggle("room-mode", ui.screen==="room");
@@ -3052,7 +3200,7 @@ function renderView(){
   save(); syncBrowserBack();
 }
 function goLanding(){
-  clearAdminUnlock();
+  clearAdminUnlock(); /* Admin login device-এ থাকে; লক/Member/logout-এই মুছবে */
   navStack=[];
   ui.screen="landing"; ui.role=null; ui.roomId=null; ui.sheetMemberId=null;
   ui.editingExpenseId=null; ui.editingDepositId=null; ui.editingMemberId=null;
@@ -3062,6 +3210,17 @@ function goLanding(){
   restoreScroll(rememberedScroll(null)||0);
 }
 function openRoomGate(room){
+  /* এই device-এ Admin login থাকলে আর password বদল না হয়ে থাকলে
+     সরাসরি Admin Panel — password চাইবে না। Password বদলে গিয়ে
+     থাকলে পুরোনো login বাতিল করে gate-এ নতুন password চাইবে। */
+  if(room && hasPersistedAdminUnlock(room)){
+    pushNav();
+    state=room; ui.roomId=room.id; adminUnlockedRoomId=room.id;
+    ui.role="admin"; ui.screen="room"; ui.tab="dashboard"; ui.sheetMemberId=null;
+    ui.month=curMonthKey(); ui.mealDate=todayStr(); render(); scrollToTop();
+    return;
+  }
+  if(room && !room.shareView && !room.isDemo) clearPersistedAdminUnlock(room.id);
   clearAdminUnlock();
   pushNav();
   state=room; ui.roomId=room.id; ui.role=null; ui.sheetMemberId=null;
@@ -3072,7 +3231,12 @@ function enterRoom(role){
     /* password যাচাই ছাড়া Admin ঢোকা যাবে না — online login থাকলেও নয় */
     ui.role=null; ui.sheetMemberId=null; ui.screen="gate"; render(); scrollToTop(); return;
   }
-  if(role!=="admin") clearAdminUnlock();
+  if(role!=="admin"){
+    /* Member Panel-এ গেলে এই device-এর Admin login মুছে যায় —
+       Admin-এ ফিরতে আবার password লাগবে (share-code view বাদে) */
+    clearAdminUnlock();
+    if(state && !state.shareView && !state.isDemo) clearPersistedAdminUnlock(state.id);
+  }
   pushNav();
   ui.role=role; ui.screen="room"; ui.tab="dashboard"; ui.sheetMemberId=null;
   ui.month=curMonthKey(); ui.mealDate=todayStr(); render();
@@ -3125,6 +3289,8 @@ function openPanel(){
   if(pcs) pcs.onclick=function(){ copyText(state.shareCode,"Share code copy হয়েছে ✓ সদস্যদের পাঠিয়ে দিন"); };
   document.getElementById("panelClose").onclick=closeOverlay;
   document.getElementById("panelLock").onclick=function(){
+    /* লক করলে এই device-এর Admin login-ও মুছে যায় — আবার password লাগবে */
+    if(state) clearPersistedAdminUnlock(state.id);
     clearAdminUnlock();
     closeOverlay();
     /* লক করলে gate থেকে ← পিছনে চাপলে landing-এ নয়, এই রুমের পেজেই
@@ -3146,6 +3312,7 @@ function openPanel(){
   };
   var pm=document.getElementById("panelMemberView");
   if(pm) pm.onclick=function(){
+    if(state) clearPersistedAdminUnlock(state.id);
     clearAdminUnlock();
     closeOverlay(); pushNav();
     /* Member view-তে গেলে আগের পেজগুলোও Member হিসেবেই ফিরবে, Admin হিসেবে নয় */
@@ -3323,6 +3490,7 @@ function deleteRoomFlow(room){
   document.getElementById("delOk").onclick=function(){
     function done(){
       queueCloudDelete(room);
+      clearPersistedAdminUnlock(room.id);
       db.rooms=db.rooms.filter(function(x){return x.id!==room.id;});
       closeOverlay(); goLanding(); toast("মেস রুম মোছা হয়েছে");
     }
@@ -3355,10 +3523,12 @@ function viewGate(){
     +helpHtml("Password দিয়ে সব edit করা যাবে।",
               "মেস ম্যানেজার — password দিয়ে ঢুকলে সব edit করা যাবে: মিল, বাজার, জমা, বিল, সদস্য, সেটিংস।");
   if(onlineSync){
-    html+=helpHtml("<strong>Online login আছে</strong> — Admin ঢুকতে রুমের password প্রতিবার লাগবে।",
-      "<strong>Online login আছে</strong> ("+esc(sbUser.email||"")+") — এটা শুধু হিসাব sync-এর জন্য। Admin হিসেবে ঢুকতে এই রুমের Admin password <strong>প্রতিবারই</strong> দিতে হবে।");
+    html+=helpHtml("<strong>Online login আছে</strong> — একবার Admin login করলে এই device-এ থেকে যাবে।",
+      "<strong>Online login আছে</strong> ("+esc(sbUser.email||"")+") — এটা শুধু হিসাব sync-এর জন্য। একবার এই রুমের Admin password দিয়ে ঢুকলে এই device/browser-এ login থেকে যাবে: browser/app আবার খুললেই সরাসরি Admin Panel আসবে, আবার password চাইবে না। শুধু অন্য device থেকে password বদলালে, অথবা লক/Member Panel/logout করলে আবার password লাগবে।");
   }
   if(hasPass){
+    html+=helpHtml("একবার login করলে এই device-এ থেকে যাবে।",
+      "একবার password দিয়ে ঢুকলে এই device/browser-এ Admin login থেকে যাবে — browser/app কেটে গিয়ে আবার খুললেও সরাসরি Admin Panel আসবে, আবার password চাইবে না। শুধু অন্য device থেকে password বদলালে, অথবা লক/Member Panel/logout করলে আবার password লাগবে। তাই device অন্যের হাতে দিলে আগে Panel থেকে লক করে দিন।");
     html+='<label class="field"><span>Admin password</span>'
       +'<input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="gatePass" autocomplete="current-password" placeholder="password লিখুন"></label>'
       +'<button class="btn primary" id="gateAdminBtn" style="width:100%">Admin হিসেবে ঢুকুন</button>';
@@ -3366,7 +3536,8 @@ function viewGate(){
     html+=helpHtml("<strong>এই রুমের Admin password এখনো সেট হয়নি</strong> — এখন সেট করুন।",
       "<strong>এই রুমের Admin password এখনো সেট হয়নি।</strong> "
       +"এখন একটা password সেট করে Admin হিসেবে ঢুকুন। "
-      +"এরপর থেকে প্রতিবার Admin ঢুকতে এই password লাগবে। "
+      +"একবার ঢুকলে এই device-এ login থেকে যাবে — browser/app আবার খুললেই সরাসরি Admin Panel আসবে। "
+      +"অন্য device থেকে password বদলালে, অথবা লক/Member Panel/logout করলে আবার password লাগবে। "
       +"আসল password কখনো পাঠানো হয় না — শুধু তার hash আপনার নিজের online account-এ sync হয়, "
       +"তাই website, app, সব device-এ একই password চলবে। "
       +"Share code দিয়ে যারা হিসাব দেখে, তারা এই hash পায় না।")
@@ -3406,6 +3577,7 @@ function bindGate(){
         gatePending=false; adminBtn.disabled=false;
         if(ok){
           adminUnlockedRoomId=state.id;
+          persistAdminUnlock(state); /* এই device-এ login থেকে যাবে */
           enterRoom("admin"); toast("Admin হিসেবে ঢুকেছেন ✓");
         }else{
           clearAdminUnlock();
@@ -3423,7 +3595,7 @@ function bindGate(){
       gatePending=true; adminBtn.disabled=true;
       hashPassword(pw).then(function(h){
         gatePending=false; adminBtn.disabled=false;
-        state.adminHash=h; adminUnlockedRoomId=state.id; save(); enterRoom("admin");
+        state.adminHash=h; adminUnlockedRoomId=state.id; persistAdminUnlock(state); save(); enterRoom("admin");
         toast("Admin password সেট হয়েছে ✓");
       });
     }
@@ -4615,7 +4787,7 @@ function viewSettings(){
 
   html+='<div class="card admin-only"><h2>Admin password বদলান</h2>'
     +helpHtml("শুধু Admin password দিয়েই edit করা যায়।",
-              "Admin (মেস ম্যানেজার) password দিয়েই শুধু edit করা যায়। Member-রা password ছাড়া শুধু দেখতে পারে। Member Panel বা লক থেকে Admin-এ ফিরতে প্রতিবার আবার password দিতে হবে — online login থাকলেও। এখানে password বদলালে নতুন password-টাই website, app, সব device-এ চলবে (শুধু hash sync হয়, আসল password নয়)।")
+              "Admin (মেস ম্যানেজার) password দিয়েই শুধু edit করা যায়। Member-রা password ছাড়া শুধু দেখতে পারে। একবার login করলে এই device-এ Admin login থেকে যায় — browser/app আবার খুললেই সরাসরি Admin Panel আসে। Member Panel, লক বা logout থেকে Admin-এ ফিরতে আবার password দিতে হবে। এখানে password বদলালে নতুন password-টাই website, app, সব device-এ চলবে (শুধু hash sync হয়, আসল password নয়), আর অন্য device-গুলোতে আবার নতুন password দিয়ে login করতে হবে; এই device-এ login থেকে যাবে।")
     +'<div class="form-grid">'
     +'<label class="field"><span>বর্তমান password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="curPass" autocomplete="current-password"></label>'
     +'<label class="field"><span>নতুন password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="newPass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর"></label>'
@@ -4732,7 +4904,9 @@ function bindSettings(){
     (state.adminHash?verifyPassword(cur,state.adminHash):Promise.resolve(true)).then(function(ok){
       if(!ok){ pwFail(curInp,"ভুল password — বর্তমান password ঠিক নয়, আবার চেষ্টা করুন।"); return; }
       hashPassword(np).then(function(h){
-        state.adminHash=h; save(); render(); toast("Admin password বদলানো হয়েছে ✓");
+        state.adminHash=h;
+        persistAdminUnlock(state); /* যে device থেকে বদলালেন সেখানে login থাকে; অন্য device-এ আবার password চাইবে */
+        save(); render(); toast("Admin password বদলানো হয়েছে ✓");
       });
     });
   };
@@ -4746,6 +4920,7 @@ function bindSettings(){
       (state.messName||"রুম")+"-এর সদস্য, মিল, খরচ, জমা, বিল — সব মুছে যাবে। ব্যাকআপ না থাকলে ফেরত আনা যাবে না।",
       "হ্যাঁ, রুম মুছুন",function(){
         queueCloudDelete(state);
+        clearPersistedAdminUnlock(state.id);
         db.rooms=db.rooms.filter(function(r){return r.id!==state.id;});
         goLanding(); toast("মেস রুম মোছা হয়েছে");
       });
@@ -4942,6 +5117,7 @@ function openWizard(isEdit){
           state.adminHash=hash;
           db.rooms.push(state);
           adminUnlockedRoomId=state.id;
+          persistAdminUnlock(state);
           ui.roomId=state.id; ui.role="admin"; ui.screen="room";
           resetNavToLanding();
         }else pushNav();
@@ -5505,6 +5681,9 @@ function syncNow(manual,pullFirst){
     return seq;
   });
   return chain.then(function(){
+    /* অন্য device থেকে password বদলে থাকলে sync-এর পরপরই এই device-এর
+       Admin login বাতিল হয়ে gate-এ নতুন password চাইবে */
+    if(enforcePersistedAdmin()){ syncing=false; save(); updateSyncBadge(); return; }
     syncing=false; syncRetryAfter=0;
     setSyncState(needsSync()?"error":"online");
     save(); refreshUiAfterSync();
@@ -5515,6 +5694,7 @@ function syncNow(manual,pullFirst){
     if(syncQueued){ syncQueued=false; scheduleCloudSync(); }
     else if(needsSync()) scheduleCloudSync();
   }).catch(function(err){
+    if(enforcePersistedAdmin()){ syncing=false; save(); updateSyncBadge(); return; }
     syncing=false; syncRetryAfter=Date.now()+20000;
     setSyncState(navigator.onLine?"error":"offline");
     save(); updateSyncBadge();
@@ -5830,6 +6010,8 @@ function sbAuth(isSignup){
 function sbLogout(){
   function done(){
     sbUser=null; lastAuthUserId=null; setSyncState("local");
+    /* logout করলে এই device-এর Admin login-ও মুছে যায় — আবার password লাগবে */
+    clearAllPersistedAdminUnlocks();
     if(ui.screen==="room" && state && state.cloudId && isAdmin()){
       clearAdminUnlock();
       navStack.forEach(function(snap){ if(snap.screen==="room") snap.role="member"; });
@@ -5930,19 +6112,21 @@ function openShareRoom(room){
   refreshShareRoom(room,true);
 }
 function refreshShareRoom(room,notify){
-  if(!room || !room.shareCode || !navigator.onLine) return;
-  fetchShareRow(room.shareCode).then(function(row){
+  if(!room || !room.shareCode || !navigator.onLine) return Promise.resolve(false);
+  return fetchShareRow(room.shareCode).then(function(row){
     if(!row){
       if(notify) toast("Share code-টা আর কাজ করছে না — পুরোনো হিসাব দেখাচ্ছে");
-      return;
+      return false;
     }
     var before=roomFingerprint(room);
     var fresh=cacheShareRoom(row,room.shareCode);
     save();
     if(state===fresh && ui.screen==="room" && roomFingerprint(fresh)!==before && !overlayOpen())
       render();
+    return true;
   }).catch(function(){
     if(notify) toast("Offline — শেষ দেখা হিসাবটাই দেখাচ্ছে");
+    return false;
   });
 }
 
@@ -6130,6 +6314,238 @@ function initOfflineSync(){
   updateSyncBadge();
 }
 
+/* ---------------- pull-to-refresh: শুধু Android app-এ ----------------
+   Gate কড়া: Android APK-র WebView userAgent-এ "MessManagementApp"
+   যোগ করে দেয়; শুধু তখনই indicator তৈরি হয় আর touch listener বসে।
+   Website / https / file / browser-এ এই function সঙ্গে সঙ্গে ফিরে যায় —
+   সেখানে কোনো indicator-ও নেই, pull আচরণও নেই, desktop-এও নয়।
+   Refresh মানে page reload নয় (তাতে Admin unlock হারাত): local save
+   flush করে Supabase থেকে সর্বশেষটা টানা + pending পাঠানো (syncNow
+   pullFirst) হয়, তারপর একই room/tab/Admin unlock/scroll রেখে screen
+   আবার আঁকা হয়। Offline হলে local ডাটাই থাকে, toast-এ জানানো হয়। */
+var PTR_THRESHOLD=72; /* আঙুল এত px টানলে ছাড়লেই refresh */
+function isMessAndroidApp(){
+  return (navigator.userAgent||"").indexOf("MessManagementApp")!==-1;
+}
+function initPullToRefresh(){
+  if(!isMessAndroidApp()) return;
+  if(document.getElementById("pullRefreshIndicator")) return;
+  document.documentElement.classList.add("ptr-app");
+  if(document.body) document.body.classList.add("ptr-app");
+  var ind=document.createElement("div");
+  ind.id="pullRefreshIndicator";
+  ind.className="ptr-indicator";
+  ind.setAttribute("role","status");
+  ind.setAttribute("aria-live","polite");
+  ind.setAttribute("aria-hidden","true");
+  ind.setAttribute("data-state","hidden");
+  ind.innerHTML='<span class="ptr-icon" aria-hidden="true"></span>'
+    +'<span class="ptr-text">নিচে টানুন · Refresh</span>';
+  document.body.appendChild(ind);
+  var text=ind.querySelector(".ptr-text");
+  var tracking=false, engaged=false, refreshing=false;
+  var startX=0, startY=0, pull=0, hideTimer=null;
+
+  function setPulling(dy){
+    var ready=dy>=PTR_THRESHOLD;
+    clearTimeout(hideTimer);
+    ind.classList.remove("ptr-settling","ptr-refreshing");
+    ind.classList.toggle("ptr-ready",ready);
+    ind.style.opacity=String(Math.min(1,dy/36));
+    ind.style.transform="translate(-50%,"
+      +Math.round(-56+Math.min(68,dy*0.75))+"px)";
+    text.textContent=ready?"ছেড়ে দিন · Refresh হবে":"নিচে টানুন · Refresh";
+    ind.setAttribute("aria-hidden","false");
+    ind.setAttribute("data-state",ready?"ready":"pulling");
+  }
+  function showRefreshing(){
+    clearTimeout(hideTimer);
+    ind.classList.remove("ptr-settling","ptr-ready");
+    ind.classList.add("ptr-refreshing");
+    ind.style.opacity="1";
+    ind.style.transform="translate(-50%,12px)";
+    text.textContent="Refresh হচ্ছে…";
+    ind.setAttribute("aria-hidden","false");
+    ind.setAttribute("data-state","refreshing");
+  }
+  function hideIndicator(delay){
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(function(){
+      ind.classList.add("ptr-settling");
+      ind.classList.remove("ptr-ready","ptr-refreshing");
+      ind.style.opacity="0";
+      ind.style.transform="translate(-50%,-150%)";
+      ind.setAttribute("aria-hidden","true");
+      ind.setAttribute("data-state","hidden");
+    },delay||0);
+  }
+  function cancelTracking(){
+    tracking=false; engaged=false; pull=0;
+    if(!refreshing) hideIndicator(0);
+  }
+  function atTop(){
+    return (window.scrollY||window.pageYOffset
+      ||document.documentElement.scrollTop||0)<=0;
+  }
+  /* button/stepper/input/popup/tab bar থেকে টান শুরু হলে pull ধরবে না —
+     meal stepper, লেখার ঘর, popup-এর নিজের scroll সব আগের মতোই চলবে */
+  function targetBlocked(t){
+    var el=(t&&t.nodeType===1)?t:(t?t.parentElement:null);
+    if(!el||!el.closest) return true;
+    if(el.closest("button,a,input,select,textarea,label,[role='button'],"
+      +"[contenteditable='true'],[data-sheet-row],[data-deposit-row],"
+      +".overlay,nav.tabs")) return true;
+    var ae=document.activeElement;
+    if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return true;
+    var n=el;
+    while(n&&n!==document.body){
+      if(n.scrollHeight>n.clientHeight+2&&n.scrollTop>0) return true;
+      n=n.parentElement;
+    }
+    return false;
+  }
+  /* screen আবার আঁকার সময় অর্ধেক লেখা form-এর মান হারাবে না;
+     password ঘরে কিছু লেখা থাকলে screen-ই আবার আঁকা হয় না */
+  function snapshotForm(){
+    var root=document.getElementById("view");
+    if(!root) return null;
+    var fields=root.querySelectorAll("input,select,textarea");
+    var vals={}, hasPassword=false;
+    for(var i=0;i<fields.length;i++){
+      var f=fields[i];
+      if(f.type==="password"){ if(f.value) hasPassword=true; continue; }
+      if(f.type==="file") continue;
+      vals[f.id?("id:"+f.id):("ix:"+i)]={value:f.value,checked:!!f.checked};
+    }
+    return {vals:vals,hasPassword:hasPassword};
+  }
+  function renderPreserving(){
+    var snap=snapshotForm();
+    var y=window.scrollY||0;
+    if(snap&&snap.hasPassword){ updateSyncBadge(); return; }
+    render(); /* room/tab/Admin unlock/scroll — কোনোটাই ছোঁয়া হয় না */
+    var root=document.getElementById("view");
+    if(root&&snap){
+      var fields=root.querySelectorAll("input,select,textarea");
+      for(var i=0;i<fields.length;i++){
+        var f=fields[i];
+        if(f.type==="password"||f.type==="file") continue;
+        var saved=snap.vals[f.id?("id:"+f.id):("ix:"+i)];
+        if(saved){
+          if(f.value!==saved.value) f.value=saved.value;
+          if(!!f.checked!==saved.checked) f.checked=saved.checked;
+        }
+      }
+    }
+    if(Math.abs((window.scrollY||0)-y)>1) window.scrollTo(0,y);
+  }
+  function waitFor(cond,timeout){
+    return new Promise(function(resolve){
+      var t0=Date.now();
+      (function check(){
+        var ok=false;
+        try{ ok=!!cond(); }catch(e){}
+        if(ok||Date.now()-t0>=timeout){ resolve(ok); return; }
+        setTimeout(check,100);
+      })();
+    });
+  }
+  function doRefresh(){
+    if(refreshing) return;
+    refreshing=true;
+    showRefreshing();
+    var started=Date.now(), ok=true, didOnline=false, libraryMissing=false;
+    var sessionMayBePending=!sb
+      ||(window.performance&&performance.now()<5000);
+    try{ save(); }catch(e){} /* local save আগে flush */
+    try{ clearTimeout(syncTimer); }catch(e){}
+    var chain=Promise.resolve();
+    if(!navigator.onLine){
+      chain=chain.then(function(){ ok=false; });
+    }else{
+      if(state&&state.shareView&&ui.screen==="room"){
+        chain=chain.then(function(){ return refreshShareRoom(state,false); })
+          .then(function(done){ didOnline=true; if(!done) ok=false; });
+      }
+      chain=chain.then(function(){
+        if(sb) return null;
+        ensureSupabaseLibrary();
+        return waitFor(function(){ return !!sb; },3000)
+          .then(function(loaded){ if(!loaded) libraryMissing=true; });
+      }).then(function(){
+        if(!sb||sbUser||!sessionMayBePending) return null;
+        return waitFor(function(){ return !!sbUser; },1200);
+      }).then(function(){
+        if(!sbUser) return null;
+        /* আগের sync চলতে থাকলে শেষ হওয়া পর্যন্ত অপেক্ষা, তারপর
+           pull-first sync: সর্বশেষটা টেনে pending-ও পাঠিয়ে দেবে */
+        return waitFor(function(){ return !syncing; },20000).then(function(){
+          try{ clearTimeout(syncTimer); }catch(e){}
+          return syncNow(false,true);
+        }).then(function(){
+          didOnline=true;
+          if(syncState==="error"||syncState==="offline") ok=false;
+        });
+      });
+    }
+    chain.catch(function(){ ok=false; }).then(function(){
+      var wait=Math.max(0,450-(Date.now()-started));
+      return new Promise(function(r){ setTimeout(r,wait); });
+    }).then(function(){
+      try{ save(); }catch(e){}
+      renderPreserving();
+      updateSyncBadge();
+      refreshing=false;
+      hideIndicator(120);
+      if(overlayOpen()) return; /* sync conflict popup নিজেই জানাচ্ছে */
+      if(!navigator.onLine)
+        toast("অফলাইন · ডিভাইসে সেভ আছে — online হলেই sync হবে");
+      else if(libraryMissing&&!didOnline)
+        toast("Online library লোড হয়নি — ডিভাইসের ডাটাই দেখাচ্ছে");
+      else if(!ok)
+        toast("Refresh হয়নি — ডিভাইসে সেভ আছে, আবার চেষ্টা করুন");
+      else if(didOnline) toast("Refresh হয়েছে ✓");
+      else toast("Refresh হয়েছে ✓ · শুধু এই ডিভাইসের ডাটা");
+    });
+  }
+
+  window.addEventListener("touchstart",function(e){
+    if(refreshing||e.touches.length!==1||overlayOpen()
+       ||!atTop()||targetBlocked(e.target)){
+      tracking=false; engaged=false; pull=0; return;
+    }
+    tracking=true; engaged=false; pull=0;
+    startX=e.touches[0].clientX; startY=e.touches[0].clientY;
+  },{passive:true});
+  window.addEventListener("touchmove",function(e){
+    if(!tracking||refreshing) return;
+    if(e.touches.length!==1){ cancelTracking(); return; }
+    var dx=e.touches[0].clientX-startX;
+    var dy=e.touches[0].clientY-startY;
+    if(!engaged){
+      /* নিচে টান স্পষ্ট না হওয়া পর্যন্ত scroll-এ হাত দেওয়া হয় না */
+      if(dy<10){
+        if(dy<-12||Math.abs(dx)>24) cancelTracking();
+        return;
+      }
+      if(Math.abs(dx)>dy*0.8||!atTop()||overlayOpen()){
+        cancelTracking(); return;
+      }
+      engaged=true;
+    }
+    pull=Math.max(0,dy);
+    if(e.cancelable) e.preventDefault();
+    setPulling(pull);
+  },{passive:false});
+  window.addEventListener("touchend",function(){
+    if(!tracking) return;
+    var shouldRefresh=engaged&&pull>=PTR_THRESHOLD&&!overlayOpen();
+    tracking=false; engaged=false; pull=0;
+    if(shouldRefresh) doRefresh(); else hideIndicator(0);
+  },{passive:true});
+  window.addEventListener("touchcancel",cancelTracking,{passive:true});
+}
+
 /* ---------------- init ---------------- */
 document.getElementById("tabsGrid").addEventListener("click",function(e){
   var b=e.target.closest("[data-tab]"); if(!b) return;
@@ -6177,11 +6593,44 @@ try{
   if(isGuardHash(location.hash))
     history.replaceState(null,"",location.pathname+location.search);
 }catch(e){}
+/* browser/app আবার খুললে: শেষবার Admin Panel-এ থাকলে আর password বদল
+   না হয়ে থাকলে সরাসরি ওই রুমের Admin Panel-এর ওই tab-এই আসবে।
+   Password বদলে গিয়ে থাকলে সরাসরি ওই রুমের gate-এ নতুন password
+   চাইবে। লক/Member/logout/landing-এ শেষ করে থাকলে আগের মতোই landing। */
+(function restoreLastAdminScreen(){
+  if(!lastAdminScreen) return;
+  var room=null;
+  db.rooms.forEach(function(r){ if(r.id===lastAdminScreen.roomId) room=r; });
+  if(!room || room.shareView || room.isDemo || !room.adminHash){
+    clearPersistedAdminUnlock(lastAdminScreen.roomId);
+    forgetLastAdminScreen();
+    return;
+  }
+  state=room; ui.roomId=room.id; ui.month=curMonthKey(); ui.mealDate=todayStr();
+  if(hasPersistedAdminUnlock(room)){
+    var validTabs=["dashboard","meals","members","bazar","deposit","bills","report","settings"];
+    var tab=validTabs.indexOf(lastAdminScreen.tab)>=0?lastAdminScreen.tab:"dashboard";
+    adminUnlockedRoomId=room.id;
+    ui.role="admin"; ui.screen="room"; ui.tab=tab; ui.sheetMemberId=null;
+    navStack=[{screen:"landing",roomId:null,role:null,tab:"dashboard",sheetMemberId:null,scrollY:0}];
+    if(tab!=="dashboard")
+      navStack.push({screen:"room",roomId:room.id,role:"admin",tab:"dashboard",sheetMemberId:null,scrollY:0});
+  }else{
+    clearPersistedAdminUnlock(room.id);
+    /* gate-এ নতুন password চাইবে; শেষ রুমটা মনে থাকে যাতে আবার
+       খুললেও এই gate-ই আসে (clearPersistedAdminUnlock ভুলিয়ে দিয়েছে) */
+    lastAdminScreen={roomId:room.id,tab:"dashboard"};
+    try{ localStorage.setItem(LAST_ADMIN_KEY,JSON.stringify(lastAdminScreen)); }catch(e){}
+    ui.role=null; ui.screen="gate"; ui.sheetMemberId=null;
+    navStack=[{screen:"landing",roomId:null,role:null,tab:"dashboard",sheetMemberId:null,scrollY:0}];
+  }
+})();
 render();
 window.scrollTo(0,0);
 initOfflineSync(); /* offline open (SW) + online হলেই auto-sync */
 initSupabase(); /* library আগেই থাকলে (cache) সঙ্গে সঙ্গে session/sync */
 ensureSupabaseLibrary(); /* না থাকলে পেছনে async লোড — পেজ আটকাবে না */
+initPullToRefresh(); /* শুধু Android app (UA-তে MessManagementApp) হলেই চালু */
 </script>
 </body>
 </html>
