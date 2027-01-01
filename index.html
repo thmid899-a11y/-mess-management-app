@@ -12,10 +12,17 @@
 <link rel="icon" href="data:," />
 <title>মেস ম্যানেজমেন্ট</title>
 <script>try{var __t=localStorage.getItem("mess-theme");document.documentElement.setAttribute("data-theme",__t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<!-- Supabase library এখানে blocking ভাবে রাখা যাবে না: CDN ধীর/
+     আটকে থাকলে পুরো পেজ সাদা হয়ে থাকে, app আসেই না। Library পেজ খোলার
+     পর পেছনে async লোড হয় (ensureSupabaseLibrary) — app আগে local ডাটা
+     দিয়ে খুলবে, library এলেই online login/sync চালু হবে। -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Caveat:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Font CSS-ও render-blocking নয়: media=print দিয়ে async লোড, এলে
+     onload-এ চালু হবে; ততক্ষণ system font-এ পেজ দেখা যাবে। -->
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Caveat:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Caveat:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
   --bg:#eef3ee; --surface:#ffffff; --surface2:#f4f7f2; --ink:#17251b; --muted:#5d6f61;
@@ -3266,7 +3273,7 @@ function bindLanding(){
 }
 function renameRoomFlow(room){
   if(!room.adminHash && !room.isDemo && !room.shareView){
-    toast("আগে রুম খুলে এই ডিভাইসে Admin password সেট করুন — তারপর নাম বদলানো যাবে");
+    toast("আগে রুম খুলে Admin password সেট করুন — তারপর নাম বদলানো যাবে");
     openRoomGate(room); return;
   }
   var r=document.getElementById("overlayRoot");
@@ -3296,7 +3303,7 @@ function renameRoomFlow(room){
 }
 function deleteRoomFlow(room){
   if(!room.adminHash && !room.isDemo && !room.shareView){
-    toast("আগে রুম খুলে এই ডিভাইসে Admin password সেট করুন — তারপর রুম মোছা যাবে");
+    toast("আগে রুম খুলে Admin password সেট করুন — তারপর রুম মোছা যাবে");
     openRoomGate(room); return;
   }
   var r=document.getElementById("overlayRoot");
@@ -3356,12 +3363,13 @@ function viewGate(){
       +'<input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="gatePass" autocomplete="current-password" placeholder="password লিখুন"></label>'
       +'<button class="btn primary" id="gateAdminBtn" style="width:100%">Admin হিসেবে ঢুকুন</button>';
   }else{
-    html+=helpHtml("<strong>এই ডিভাইসে Admin password সেট হয়নি</strong> — এখন সেট করুন।",
-      "<strong>এই ডিভাইসে এই রুমের Admin password এখনো সেট হয়নি।</strong> "
-      +(state.cloudId
-        ? "Online থেকে আসা রুমে প্রথমবার Admin edit-এর আগে এখানে একটা password সেট করুন। "
-        : "এখন একটা password সেট করে Admin হিসেবে ঢুকুন। ")
-      +"এরপর থেকে প্রতিবার Admin ঢুকতে এই password লাগবে। Password-এর hash শুধু এই ডিভাইসেই থাকবে, online পাঠানো হবে না।")
+    html+=helpHtml("<strong>এই রুমের Admin password এখনো সেট হয়নি</strong> — এখন সেট করুন।",
+      "<strong>এই রুমের Admin password এখনো সেট হয়নি।</strong> "
+      +"এখন একটা password সেট করে Admin হিসেবে ঢুকুন। "
+      +"এরপর থেকে প্রতিবার Admin ঢুকতে এই password লাগবে। "
+      +"আসল password কখনো পাঠানো হয় না — শুধু তার hash আপনার নিজের online account-এ sync হয়, "
+      +"তাই website, app, সব device-এ একই password চলবে। "
+      +"Share code দিয়ে যারা হিসাব দেখে, তারা এই hash পায় না।")
       +'<label class="field"><span>নতুন Admin password</span>'
       +'<input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="gatePass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর"></label>'
       +'<label class="field"><span>আবার লিখুন (confirm)</span>'
@@ -3435,22 +3443,62 @@ function fallbackHash(pw){
   }
   return "fb:"+(h2>>>0).toString(16)+(h1>>>0).toString(16);
 }
+function bytesToHex(buf){
+  return Array.prototype.map.call(new Uint8Array(buf),function(b){
+    return ("0"+b.toString(16)).slice(-2);
+  }).join("");
+}
+function hexToBytes(hex){
+  var out=new Uint8Array(hex.length/2);
+  for(var i=0;i<out.length;i++) out[i]=parseInt(hex.substr(i*2,2),16);
+  return out;
+}
+/* আগের version-এর hash যাচাইয়ের জন্য (নতুন password-এ আর ব্যবহার হয় না) */
+function sha256Hash(pw){
+  return crypto.subtle.digest("SHA-256",new TextEncoder().encode("mess-room:"+pw))
+    .then(function(buf){ return "sha256:"+bytesToHex(buf); });
+}
+var PBKDF2_ITERATIONS=120000;
+function pbkdf2Hash(pw,saltBytes){
+  return crypto.subtle.importKey("raw",new TextEncoder().encode("mess-room:"+pw),
+      "PBKDF2",false,["deriveBits"])
+    .then(function(key){
+      return crypto.subtle.deriveBits(
+        {name:"PBKDF2",salt:saltBytes,iterations:PBKDF2_ITERATIONS,hash:"SHA-256"},key,256);
+    })
+    .then(function(bits){ return "pbkdf2:"+bytesToHex(saltBytes)+":"+bytesToHex(bits); });
+}
 function hashPassword(pw){
-  if(window.crypto && crypto.subtle && window.TextEncoder){
-    return crypto.subtle.digest("SHA-256",new TextEncoder().encode("mess-room:"+pw))
-      .then(function(buf){
-        var hex=Array.prototype.map.call(new Uint8Array(buf),function(b){
-          return ("0"+b.toString(16)).slice(-2);
-        }).join("");
-        return "sha256:"+hex;
-      }).catch(function(){ return fallbackHash(pw); });
+  /* নতুন/বদলানো password: salted, slow PBKDF2 hash — hash-টা owner-এর
+     account-এ sync হয় বলে এটা জরুরি, যাতে hash কোথাও ফাঁস হলেও
+     আসল password সহজে বের করা না যায় */
+  if(window.crypto && crypto.subtle && crypto.getRandomValues && window.TextEncoder){
+    var salt=new Uint8Array(16);
+    crypto.getRandomValues(salt);
+    return pbkdf2Hash(pw,salt).catch(function(){ return fallbackHash(pw); });
   }
   return Promise.resolve(fallbackHash(pw));
 }
+function validAdminHash(v){
+  return (typeof v==="string" &&
+    /^(pbkdf2:[0-9a-f]{32}:[0-9a-f]{64}|sha256:[0-9a-f]{64}|fb:[0-9a-f]+)$/.test(v)) ? v : null;
+}
 function verifyPassword(pw,stored){
   if(!stored) return Promise.resolve(false);
-  if(stored.indexOf("sha256:")===0)
-    return hashPassword(pw).then(function(h){ return h===stored; });
+  if(stored.indexOf("pbkdf2:")===0){
+    var parts=stored.split(":");
+    if(!(window.crypto && crypto.subtle && window.TextEncoder))
+      return Promise.resolve(false);
+    return pbkdf2Hash(pw,hexToBytes(parts[1]))
+      .then(function(h){ return h===stored; })
+      .catch(function(){ return false; });
+  }
+  if(stored.indexOf("sha256:")===0){
+    if(!(window.crypto && crypto.subtle && window.TextEncoder))
+      return Promise.resolve(false);
+    return sha256Hash(pw).then(function(h){ return h===stored; })
+      .catch(function(){ return false; });
+  }
   return Promise.resolve(fallbackHash(pw)===stored);
 }
 
@@ -3526,8 +3574,9 @@ function sanitizeRoom(room,keepValidIds){
   while(slotNames.length<mealsPerDay) slotNames.push(DEFAULT_SLOTS[mealsPerDay][slotNames.length]);
   return {
     id:idOf(room.id,{}),
-    adminHash:(typeof room.adminHash==="string" &&
-      /^(sha256:[0-9a-f]{64}|fb:[0-9a-f]+)$/.test(room.adminHash)) ? room.adminHash : null,
+    /* local-এ adminHash; owner-এর cloud data-তে একই hash
+       adminPasswordHash নামে থাকে (share-code RPC ওই নামটাই বাদ দেয়) */
+    adminHash:validAdminHash(room.adminHash) || validAdminHash(room.adminPasswordHash),
     cloudId:(keepValidIds && typeof room.cloudId==="string" &&
       /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(room.cloudId))
       ? room.cloudId : null,
@@ -4566,7 +4615,7 @@ function viewSettings(){
 
   html+='<div class="card admin-only"><h2>Admin password বদলান</h2>'
     +helpHtml("শুধু Admin password দিয়েই edit করা যায়।",
-              "Admin (মেস ম্যানেজার) password দিয়েই শুধু edit করা যায়। Member-রা password ছাড়া শুধু দেখতে পারে। Member Panel বা লক থেকে Admin-এ ফিরতে প্রতিবার আবার password দিতে হবে — online login থাকলেও।")
+              "Admin (মেস ম্যানেজার) password দিয়েই শুধু edit করা যায়। Member-রা password ছাড়া শুধু দেখতে পারে। Member Panel বা লক থেকে Admin-এ ফিরতে প্রতিবার আবার password দিতে হবে — online login থাকলেও। এখানে password বদলালে নতুন password-টাই website, app, সব device-এ চলবে (শুধু hash sync হয়, আসল password নয়)।")
     +'<div class="form-grid">'
     +'<label class="field"><span>বর্তমান password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="curPass" autocomplete="current-password"></label>'
     +'<label class="field"><span>নতুন password</span><input type="password" lang="en" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" id="newPass" autocomplete="new-password" placeholder="কমপক্ষে ৪ অক্ষর"></label>'
@@ -4602,7 +4651,7 @@ function viewSettings(){
 
   html+='<div class="card"><h2>ডাটা কোথায় থাকে?</h2>'
     +helpHtml("ডাটা এই ডিভাইসে থাকে; login থাকলে online-এও sync হয়।",
-      "ডাটা <strong>এই ফোন/ল্যাপটপে</strong> সেভ থাকে — একবার online-এ খুললেই এরপর ইন্টারনেট ছাড়াও অ্যাপ খুলবে আর চলবে। Offline-এ করা change ডিভাইসে সেভ থাকে; Admin login করা থাকলে online হলেই তা <strong>নিজে থেকে online-এ sync</strong> হয়ে যায়, ফলে অন্য ফোন/ল্যাপটপে login করলেই একই হিসাব পাবেন, আর সদস্যরা share code দিয়ে শুধু দেখতে পারবে। Admin password কখনো online পাঠানো হয় না।")
+      "ডাটা <strong>এই ফোন/ল্যাপটপে</strong> সেভ থাকে — একবার online-এ খুললেই এরপর ইন্টারনেট ছাড়াও অ্যাপ খুলবে আর চলবে। Offline-এ করা change ডিভাইসে সেভ থাকে; Admin login করা থাকলে online হলেই তা <strong>নিজে থেকে online-এ sync</strong> হয়ে যায়, ফলে অন্য ফোন/ল্যাপটপে login করলেই একই হিসাব পাবেন, আর সদস্যরা share code দিয়ে শুধু দেখতে পারবে। Admin password-এর আসল লেখা কখনো online পাঠানো হয় না — শুধু তার hash আপনার নিজের account-এ sync হয়, যাতে সব device-এ একই Admin password চলে; share code দিয়ে সদস্যরা সেই hash পায় না।")
     +"</div>";
 
   html+='<div class="card admin-only"><h2>ব্যাকআপ ও ডিভাইস বদল</h2>'
@@ -5057,7 +5106,11 @@ function bindMealSheet(){
 /* ---------------- Supabase online sync ----------------
    Admin login (email+password) করলে নিজের রুমগুলো online-এ sync হয়।
    সদস্যরা share code দিয়ে শুধু দেখতে পারে। Login না করলেও অ্যাপ আগের
-   মতোই local ডাটায় চলে। Admin password hash কখনো online পাঠানো হয় না।
+   মতোই local ডাটায় চলে। Admin password-এর আসল লেখা কখনো পাঠানো
+   হয় না; শুধু hash-টা owner-এর নিজের cloud room data-তে
+   adminPasswordHash নামে sync হয়, যাতে website/app/সব device-এ
+   একটাই Admin password চলে। Share-code RPC (get_room_by_share_code)
+   ওই field-টা বাদ দিয়ে পাঠায়, তাই Member view hash পায় না।
    এখানে শুধু publishable key আছে — secret/service_role key কখনো নয়। */
 var SUPABASE_URL="https://aonjdxfztbjntahdurqo.supabase.co";
 var SUPABASE_PUBLISHABLE_KEY="sb_publishable_PP5v2tNQ3CIvPMtVHjM5XA_hh5Wjfi4";
@@ -5107,7 +5160,7 @@ function setSyncState(s){ syncState=s; updateSyncBadge(); }
 
 function strippedRoomData(room){
   var data=JSON.parse(JSON.stringify(room));
-  ["adminHash","cloudId","shareCode","cloudVersion","cloudUpdatedAt",
+  ["adminHash","adminPasswordHash","cloudId","shareCode","cloudVersion","cloudUpdatedAt",
    "dirty","shareView","_syncedFp","_conflict","_conflictRow"].forEach(function(k){ delete data[k]; });
   (function scrub(o){
     if(!o || typeof o!=="object") return;
@@ -5115,10 +5168,30 @@ function strippedRoomData(room){
       if(/password|passwd|secret|hash/i.test(k)) delete o[k]; else scrub(o[k]);
     });
   })(data);
+  /* একটাই Admin password সব device-এ: hash (আসল password নয়) owner-এর
+     cloud data-তে যায়। নামটা ইচ্ছে করেই adminPasswordHash — Supabase-এর
+     get_room_by_share_code RPC ঠিক এই field-টাই বাদ দিয়ে Member view-তে
+     পাঠায়, তাই share code দিয়ে কেউ hash পায় না। Demo/share-view রুম
+     upload-ই হয় না (isUploadable), তবু এখানেও hash দেওয়া হয় না। */
+  var h=validAdminHash(room.adminHash);
+  if(h && !room.isDemo && !room.shareView) data.adminPasswordHash=h;
   return data;
 }
-function roomFingerprint(room){
-  var str=JSON.stringify({n:room.messName||"",d:strippedRoomData(room)});
+function cloudHashOf(row){
+  return validAdminHash(row && row.data && row.data.adminPasswordHash);
+}
+function stableStringify(v){
+  if(!v || typeof v!=="object") return JSON.stringify(v);
+  if(Array.isArray(v)) return "["+v.map(stableStringify).join(",")+"]";
+  return "{"+Object.keys(v).sort().map(function(k){
+    return JSON.stringify(k)+":"+stableStringify(v[k]);
+  }).join(",")+"}";
+}
+function roomFingerprint(room,ignoreHash){
+  var data=strippedRoomData(room);
+  if(ignoreHash) delete data.adminPasswordHash;
+  /* key-এর ক্রম বদলালেই যেন একই হিসাব আলাদা না দেখায় */
+  var str=stableStringify({n:room.messName||"",d:data});
   var h1=5381,h2=52711;
   for(var i=0;i<str.length;i++){
     var c=str.charCodeAt(i);
@@ -5180,18 +5253,29 @@ function replaceRoomInDb(oldRoom,newRoom){
 function applyCloudRow(room,row){
   var fresh=sanitizeRoom(row.data||{},true);
   fresh.id=room.id;
-  fresh.adminHash=room.adminHash||null;
+  /* Admin password একটাই: cloud-এ hash থাকলে সেটাই চলবে (দুই device-এ
+     আলাদা password হয়ে থাকলেও cloud-এরটাই owner account-এর password;
+     বদলাতে চাইলে Settings থেকে বদলালেই সব জায়গায় বদলে যাবে)।
+     Cloud-এ hash না থাকলে (আগের version-এ upload হওয়া রুম) এই
+     device-এর hash-টাই রাখা হয় আর upload-এর জন্য dirty করা হয় —
+     পরের sync-এ সেটাই সব device-এর password হয়ে যাবে। */
+  var localHash=validAdminHash(room.adminHash);
+  var needsHashUpload=false;
+  if(!fresh.adminHash && localHash){ fresh.adminHash=localHash; needsHashUpload=true; }
   fresh.cloudId=row.id; fresh.shareCode=row.share_code||room.shareCode||null;
   fresh.cloudVersion=num(row.version); fresh.cloudUpdatedAt=row.updated_at||null;
-  fresh.shareView=false; fresh.dirty=false;
-  fresh._syncedFp=roomFingerprint(fresh);
+  fresh.shareView=false;
+  fresh.dirty=needsHashUpload;
+  fresh._syncedFp=needsHashUpload?null:roomFingerprint(fresh);
   replaceRoomInDb(room,fresh);
   return fresh;
 }
 function roomFromCloudRow(row){
   var fresh=sanitizeRoom(row.data||{},true);
   if(db.rooms.some(function(r){return r.id===fresh.id;})) fresh.id=uid();
-  fresh.adminHash=null;
+  /* fresh.adminHash cloud data-র adminPasswordHash থেকে এসেছে — তাই
+     নতুন device/app-এও gate নতুন password সেট করতে বলবে না, আগের
+     password-টাই চাইবে। */
   fresh.cloudId=row.id; fresh.shareCode=row.share_code||null;
   fresh.cloudVersion=num(row.version); fresh.cloudUpdatedAt=row.updated_at||null;
   fresh.shareView=false; fresh.dirty=false;
@@ -5259,9 +5343,15 @@ function pullOwnRooms(){
           });
           if(local){ /* একই রুম আগেই অন্য ডিভাইস থেকে online-এ উঠেছে — duplicate বানানো হবে না */
             local.cloudId=row.id; local.shareCode=row.share_code||null;
-            if(roomFingerprint(local)===roomFingerprint(applyPreview(row))){
+            if(roomFingerprint(local,true)===roomFingerprint(applyPreview(row),true)){
+              /* হিসাব একই, শুধু password hash-এ তফাত থাকতে পারে:
+                 cloud-এর hash থাকলে সেটাই, না থাকলে এই device-এরটা
+                 upload হবে — এটা conflict নয় */
+              var ch1=cloudHashOf(row);
+              if(ch1) local.adminHash=ch1;
               local.cloudVersion=num(row.version); local.cloudUpdatedAt=row.updated_at||null;
-              local._syncedFp=roomFingerprint(local); local.dirty=false;
+              if(!ch1 && local.adminHash){ local._syncedFp=null; local.dirty=true; }
+              else{ local._syncedFp=roomFingerprint(local); local.dirty=false; }
             }else{
               local.cloudVersion=num(row.version);
               showSyncConflict(local,row);
@@ -5279,10 +5369,29 @@ function pullOwnRooms(){
         local.shareCode=row.share_code||local.shareCode;
         if(local._conflict) return;
         if(local.dirty){
-          if(num(row.version)>num(local.cloudVersion)) showSyncConflict(local,row);
-          /* version একই হলে এই ডিভাইসের বদলটাই push হবে */
+          if(num(row.version)>num(local.cloudVersion)){
+            /* শুধু password hash-এর তফাতে dirty হলে (আগের version-এর
+               _syncedFp-তে hash ছিল না) হিসাব একই থাকলে conflict নয় —
+               cloud-এর হিসাব + cloud-এর password-ই নেওয়া হবে */
+            if(roomFingerprint(local,true)===roomFingerprint(applyPreview(row),true))
+              applyCloudRow(local,row);
+            else showSyncConflict(local,row);
+          }
+          /* version একই হলে এই ডিভাইসের বদলটাই push হবে — Settings-এ
+             password বদলানো আর আগের local-only hash-এর প্রথম upload,
+             দুটোই এভাবেই cloud-এ ওঠে */
         }else if(num(row.version)!==num(local.cloudVersion)){
           applyCloudRow(local,row);
+        }else{
+          /* version একই, তবু hash মিলছে না (আগের version থেকে আসা রুম):
+             cloud-এ hash থাকলে সেটাই নাও, না থাকলে এই device-এর
+             hash-টা upload-এর জন্য dirty করো */
+          var ch2=cloudHashOf(row);
+          if(ch2 && ch2!==local.adminHash){
+            local.adminHash=ch2; local._syncedFp=roomFingerprint(local);
+          }else if(!ch2 && local.adminHash){
+            local._syncedFp=null; local.dirty=true;
+          }
         }
       });
       /* online থেকে মোছা রুম: local বদল না থাকলে এখান থেকেও সরবে;
@@ -5617,7 +5726,13 @@ function sbGoogleLogin(){
       +"file-এ email + password দিয়ে login করুন।");
     return;
   }
-  if(!sb){ toast("Online library লোড হয়নি — net দেখে পেজটা আবার খুলুন"); return; }
+  if(!sb){
+    /* library পেছনে লোড হচ্ছে — এলে Google login নিজে থেকেই চলবে */
+    if(!navigator.onLine){ toast("অফলাইন আছেন — online হয়ে আবার চেষ্টা করুন"); return; }
+    toast("Online library লোড হচ্ছে — একটু অপেক্ষা করুন…");
+    whenSupabaseReady(sbGoogleLogin);
+    return;
+  }
   var btn=document.getElementById("sbGoogleBtn");
   var oldHtml=btn?btn.innerHTML:"";
   authPending=true;
@@ -5659,7 +5774,13 @@ function sbAuth(isSignup){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast("ঠিক email লিখুন"); return; }
   if(isSignup && pass.length<6){ pwShowMsg(passInp,"Password কমপক্ষে ৬ অক্ষরের দিন — Password English-এ দিন।"); passInp.focus(); return; }
   if(!pass){ pwShowMsg(passInp,"Password লিখুন — Password English-এ দিন।"); passInp.focus(); return; }
-  if(!sb){ toast("Online library লোড হয়নি — net দেখে পেজটা আবার খুলুন"); return; }
+  if(!sb){
+    /* library পেছনে লোড হচ্ছে — এলে login নিজে থেকেই চলবে */
+    if(!navigator.onLine){ toast("অফলাইন আছেন — online হয়ে আবার Login করুন"); return; }
+    toast("Online library লোড হচ্ছে — একটু অপেক্ষা করুন…");
+    whenSupabaseReady(function(){ sbAuth(isSignup); });
+    return;
+  }
   var btn=document.getElementById(isSignup?"sbSignupBtn":"sbLoginBtn");
   var other=document.getElementById(isSignup?"sbLoginBtn":"sbSignupBtn");
   var googleBtn=document.getElementById("sbGoogleBtn");
@@ -5866,7 +5987,23 @@ function initSupabase(){
 }
 /* offline খোলার সময় Supabase library cache-এ না থাকলে app local
    ডাটাতেই চলবে; online হলেই library আবার লোড হয়ে pending change
-   নিজে থেকে sync হবে — পেজ reload করতে হবে না। */
+   নিজে থেকে sync হবে — পেজ reload করতে হবে না।
+   Library এখন head-এ blocking ভাবে নেই (CDN আটকালে পেজই আসত না) —
+   পেজ খোলার পর পেছনে async লোড হয়। Login-এর মতো কাজ library আসার
+   আগেই চাপা হলে whenSupabaseReady-তে জমা থাকে, library এলেই নিজে
+   থেকে চলে — আবার click করতে হয় না। */
+var supabaseWaiters=[];
+function flushSupabaseWaiters(){
+  if(!sb) return;
+  var w=supabaseWaiters; supabaseWaiters=[];
+  w.forEach(function(f){ try{ f(); }catch(e){} });
+}
+function whenSupabaseReady(fn){
+  if(sb){ fn(); return; }
+  supabaseWaiters.push(fn);
+  ensureSupabaseLibrary(); /* library আগেই থাকলে এখানেই init হবে */
+  flushSupabaseWaiters();
+}
 function ensureSupabaseLibrary(){
   if(sb || supabaseLibLoading || !navigator.onLine) return;
   if(window.supabase && window.supabase.createClient){ initSupabase(); return; }
@@ -5875,8 +6012,14 @@ function ensureSupabaseLibrary(){
   s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
   s.integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p";
   s.crossOrigin="anonymous";
-  s.onload=function(){ supabaseLibLoading=false; initSupabase(); };
-  s.onerror=function(){ supabaseLibLoading=false; updateSyncBadge(); };
+  s.onload=function(){ supabaseLibLoading=false; initSupabase(); flushSupabaseWaiters(); };
+  s.onerror=function(){
+    supabaseLibLoading=false; updateSyncBadge();
+    if(supabaseWaiters.length){
+      supabaseWaiters=[];
+      toast("Online library লোড হয়নি — net দেখে আবার চেষ্টা করুন");
+    }
+  };
   document.head.appendChild(s);
 }
 /* ---------- service worker: একবার online খুললে offline-এও খুলবে ----------
@@ -6037,7 +6180,8 @@ try{
 render();
 window.scrollTo(0,0);
 initOfflineSync(); /* offline open (SW) + online হলেই auto-sync */
-initSupabase();
+initSupabase(); /* library আগেই থাকলে (cache) সঙ্গে সঙ্গে session/sync */
+ensureSupabaseLibrary(); /* না থাকলে পেছনে async লোড — পেজ আটকাবে না */
 </script>
 </body>
 </html>
